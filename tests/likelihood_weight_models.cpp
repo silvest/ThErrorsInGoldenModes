@@ -3,6 +3,7 @@
 #include <mpi.h>
 #include <cmath>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 
 template<class Model> class Inspect : public Model {
@@ -37,7 +38,7 @@ public:
 
     void verifyPhaseCharts()
     {
-        const double pi = std::acos(-1.);
+        constexpr double pi = std::numbers::pi;
         const auto close = [](double actual, double expected, double tolerance, const char* message) {
             if (!std::isfinite(actual) || std::abs(actual - expected) > tolerance)
                 throw std::runtime_error(message);
