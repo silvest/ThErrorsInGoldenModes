@@ -30,6 +30,22 @@ using namespace std;
 
 static CKMParameters ckm;
 
+namespace {
+// Phase chart used by LHCb for Bd -> J/psi K* (arXiv:1307.2782, Tables 4 and 7).
+constexpr double bdKstarParallelCenter = -2.94;
+constexpr double bdKstarPerpendicularCenter = 2.94;
+
+bool isCorrelatedPhase(const std::string& name)
+{
+    return name.rfind("delta_paral_", 0) == 0
+        || name.rfind("delta_perp_", 0) == 0
+        || name.rfind("delta2beta_", 0) == 0
+        || name.rfind("2beta_", 0) == 0
+        || name.rfind("phis_", 0) == 0;
+}
+} // namespace
+
+
 goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool BJPSIV, bool BDDb, double su3_sigma_in, bool gaussianCKM, bool positiveG2tP, bool positiveEA1P, bool positiveImEA2tP, bool smallE2tP, bool minimal, bool positiveE2tV, bool positiveG2tV, bool smallEA1P, bool positiveG1tD, bool positiveA1D, bool fullPriorRanges) : GoldenModesLikelihoodModel(), histos(obs)
 {
     
@@ -898,9 +914,9 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         names.push_back("f_paral_Bdjpsikst0");
         CorrData.push_back(dato(0.201, 0.004, 0.008)); // f_perp
         names.push_back("f_perp_Bdjpsikst0");
-        CorrData.push_back(dato(-2.94, 0.02, 0.03)); // delta_paral - delta_0
+        CorrData.push_back(dato(bdKstarParallelCenter, 0.02, 0.03)); // delta_paral - delta_0
         names.push_back("delta_paral_Bdjpsikst0");
-        CorrData.push_back(dato(2.94, 0.02, 0.02)); // delta_perp - delta_0
+        CorrData.push_back(dato(bdKstarPerpendicularCenter, 0.02, 0.02)); // delta_perp - delta_0
         names.push_back("delta_perp_Bdjpsikst0");
 
         // Populate the correlation matrix
@@ -4217,11 +4233,19 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double delta_perp_B     = AngleDiff(itpe->second.first.Theta(), it0->second.first.Theta());
             double delta_perp_Bbar  = AngleDiff(itpe->second.second.Theta(), it0->second.second.Theta());
 
+            // The asymmetry is a ratio in the published phase chart, not an angle.
+            // Lift both tag phases before forming either the numerator or the denominator.
+            const auto phaseAsymmetry = [this](double phase, double barPhase, double center) {
+                const double b = center + AngleDiff(phase, center);
+                const double bbar = center + AngleDiff(barPhase, center);
+                return (bbar - b) / (bbar + b);
+            };
+
             struct { string key; double value; } acp_pols[] = {
                 {"ACP_fparal_Bdjpsikst0",       (f_paral_Bbar    - f_paral_B)    / (f_paral_Bbar    + f_paral_B)},
                 {"ACP_fperp_Bdjpsikst0",        (f_perp_Bbar     - f_perp_B)     / (f_perp_Bbar     + f_perp_B)},
-                {"ACP_delta_paral_Bdjpsikst0",  AngleDiff(delta_paral_Bbar, delta_paral_B) / (delta_paral_Bbar + delta_paral_B)},
-                {"ACP_delta_perp_Bdjpsikst0",   AngleDiff(delta_perp_Bbar, delta_perp_B)  / (delta_perp_Bbar  + delta_perp_B)},
+                {"ACP_delta_paral_Bdjpsikst0",  phaseAsymmetry(delta_paral_B, delta_paral_Bbar, bdKstarParallelCenter)},
+                {"ACP_delta_perp_Bdjpsikst0",   phaseAsymmetry(delta_perp_B, delta_perp_Bbar, bdKstarPerpendicularCenter)},
             };
             for (const auto &ap : acp_pols)
             {
@@ -4725,6 +4749,12 @@ double goldenmodesB_indSU3::Calculate_CorrelatedObservables(map<string, pair<TCo
         {
             const string &obs_name = obs_names[i];
             res(i) = obs[obs_name];
+            // Use the Gaussian's local phase chart without changing the saved observable.
+            if (isCorrelatedPhase(obs_name))
+            {
+                const double center = corrObs.getObs()(i);
+                res(i) = center + AngleDiff(res(i), center);
+            }
         }
 
         ll_corr += CorrelatedWeight(key, corrObs, res, obs_names);
