@@ -127,11 +127,11 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
     // Use lattice QCD result for theta_P
     GetParameter("theta_P").SetPrior(make_shared<BCGaussianPrior>(-15.4 / 180.0 * M_PI, 2.0 / 180.0 * M_PI)); // in rad from 2503.09895
 
-    // Set Gaussian priors on CKM parameters if requested
+    // CKM-fixed benchmark: fix the three CKM moduli, retain the Gaussian gamma prior.
     if (ckm_gaussian_prior) {
-        GetParameter("CKM_Vud").SetPrior(make_shared<BCGaussianPrior>(0.97432, 0.00015));
-        GetParameter("CKM_Vcb").SetPrior(make_shared<BCGaussianPrior>(0.04118, 0.00076));
-        GetParameter("CKM_Vub").SetPrior(make_shared<BCGaussianPrior>(0.00382, 0.00034));
+        GetParameter("CKM_Vud").Fix(0.97432);
+        GetParameter("CKM_Vcb").Fix(0.04118);
+        GetParameter("CKM_Vub").Fix(0.00382);
         GetParameter("CKM_gamma").SetPrior(make_shared<BCGaussianPrior>(65.7/180.0 * M_PI, 2.5/180.0 * M_PI));
     }
 
@@ -1127,6 +1127,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         data.clear();
 
         // BRBpdspd0b (B⁺→D⁺D̄⁰ₛ)
+        data.push_back(dato(9.5e-3, 0.6e-3, 0.5e-3)); // Belle II, arXiv:2406.06277, Table 2
         data.push_back(dato(8.6e-3, 0.2e-3, 1.1e-3)); // LHCb:2013sad
         data.push_back(dato(9.5e-3, 2.0e-3, 0.8e-3)); // BaBar:2006jvx
         data.push_back(dato(9.8e-3, 2.6e-3, 0.9e-3)); // CLEO:1995psi
@@ -1139,6 +1140,17 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
         meas.insert(pair<string, dato>(pdgaverage.getName(), dato(pdgaverage.getAverage(), pdgaverage.getUncertainty())));
         data.clear();
+
+        // Additional measured DD branching fractions and ratios (no upper limits).
+        // Keep the published values and the existing BR convention.
+        // Treat the new inputs as independent, as for other scalar measurements;
+        // shared experimental systematics are not reconstructed here.
+        meas.insert(pair<string, dato>("BRBddspdm", dato(8.9e-3, 0.5e-3, 0.5e-3))); // Belle II:2406.06277, Table 2
+        meas.insert(pair<string, dato>("R_Bsdpdm_Bddpdm", dato(1.08, 0.20, 0.10))); // LHCb:2013sad
+        meas.insert(pair<string, dato>("R_Bsdpdsm_Bddspdm", dato(0.038, 0.004, 0.003))); // LHCb:1403.3606
+        meas.insert(pair<string, dato>("R_Bsd0d0b_Bpdspd0b", dato(0.019, 0.003, 0.003))); // LHCb:2013sad
+        // Do not add the two other LHCb:2013sad ratios: their derived BRs
+        // are already included above.
 
         // ACPBpdpd0b (B⁺→D⁺D̄⁰)
         data.push_back(dato(0.00, 0.08, 0.02));  // Belle:2008doh
@@ -1273,6 +1285,13 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         for (const char* name : {"ACP_fparal_Bdjpsikst0", "ACP_fperp_Bdjpsikst0",
                                  "ACP_delta_paral_Bdjpsikst0", "ACP_delta_perp_Bdjpsikst0"})
             histos.createH1D(name, 500, 0.0, 0.0);
+    }
+
+    if (flagBDDb)
+    {
+        histos.createH1D("R_Bsdpdm_Bddpdm", 500, 0.0, 0.0);
+        histos.createH1D("R_Bsdpdsm_Bddspdm", 500, 0.0, 0.0);
+        histos.createH1D("R_Bsd0d0b_Bpdspd0b", 500, 0.0, 0.0);
     }
 
     histos.createH1D("2beta", 500, 0.0, 0.0);
@@ -3914,7 +3933,10 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
         {"R_Bdjpsietap_Bdjpsieta", {"Bdjpsietap", "Bdjpsieta"}},
         {"R_Bsjpsieta_Bsjpsiphi", {"Bsjpsieta", "Bsjpsiphi"}},
         {"R_Bsjpsietap_Bsjpsieta", {"Bsjpsietap", "Bsjpsieta"}},
-        {"R_Bsjpsietap_Bsjpsiphi", {"Bsjpsietap", "Bsjpsiphi"}}};
+        {"R_Bsjpsietap_Bsjpsiphi", {"Bsjpsietap", "Bsjpsiphi"}},
+        {"R_Bsdpdm_Bddpdm", {"Bsdpdm", "Bddpdm"}},
+        {"R_Bsdpdsm_Bddspdm", {"Bsdpdsm", "Bddspdm"}},
+        {"R_Bsd0d0b_Bpdspd0b", {"Bsd0d0b", "Bpdspd0b"}}};
 
     for (const auto &[ratioKey, rchannels] : br_ratios)
     {
