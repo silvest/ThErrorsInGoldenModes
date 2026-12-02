@@ -34,15 +34,6 @@ namespace {
 // Phase chart used by LHCb for Bd -> J/psi K* (arXiv:1307.2782, Tables 4 and 7).
 constexpr double bdKstarParallelCenter = -2.94;
 constexpr double bdKstarPerpendicularCenter = 2.94;
-
-bool isCorrelatedPhase(const std::string& name)
-{
-    return name.rfind("delta_paral_", 0) == 0
-        || name.rfind("delta_perp_", 0) == 0
-        || name.rfind("delta2beta_", 0) == 0
-        || name.rfind("2beta_", 0) == 0
-        || name.rfind("phis_", 0) == 0;
-}
 } // namespace
 
 
@@ -4235,9 +4226,9 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
 
             // The asymmetry is a ratio in the published phase chart, not an angle.
             // Lift both tag phases before forming either the numerator or the denominator.
-            const auto phaseAsymmetry = [this](double phase, double barPhase, double center) {
-                const double b = center + AngleDiff(phase, center);
-                const double bbar = center + AngleDiff(barPhase, center);
+            const auto phaseAsymmetry = [](double phase, double barPhase, double center) {
+                const double b = LiftPhase(phase, center);
+                const double bbar = LiftPhase(barPhase, center);
                 return (bbar - b) / (bbar + b);
             };
 
@@ -4750,11 +4741,8 @@ double goldenmodesB_indSU3::Calculate_CorrelatedObservables(map<string, pair<TCo
             const string &obs_name = obs_names[i];
             res(i) = obs[obs_name];
             // Use the Gaussian's local phase chart without changing the saved observable.
-            if (isCorrelatedPhase(obs_name))
-            {
-                const double center = corrObs.getObs()(i);
-                res(i) = center + AngleDiff(res(i), center);
-            }
+            if (IsCorrelatedPhase(obs_name))
+                res(i) = LiftPhase(res(i), corrObs.getObs()(i));
         }
 
         ll_corr += CorrelatedWeight(key, corrObs, res, obs_names);

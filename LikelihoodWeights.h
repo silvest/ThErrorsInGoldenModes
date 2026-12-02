@@ -73,6 +73,11 @@ protected:
     double EvaluateOutputLikelihood(const std::vector<double>& parameters);
     double CorrelatedWeight(const std::string& group, const CorrelatedGaussianObservables& measurement,
                             const TVectorD& prediction, const std::vector<std::string>& names);
+    // Angles in correlated blocks, recognised by name prefix. Any new angular
+    // observable placed in a correlated block must use one of these prefixes.
+    static bool IsCorrelatedPhase(const std::string& name);
+    // Representative of phase modulo 2pi nearest to center, in (center-pi, center+pi].
+    static double LiftPhase(double phase, double center);
     void WriteLikelihoodWeights(unsigned chain, double recomputed);
 };
 #endif

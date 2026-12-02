@@ -5,6 +5,7 @@
 #include <iostream>
 #include <numbers>
 #include <stdexcept>
+#include <type_traits>
 
 template<class Model> class Inspect : public Model {
 public:
@@ -32,9 +33,9 @@ public:
         std::cout<<"PASS: "<<groups<<" blocks, "<<singles<<" singles, "<<members<<" member contrasts, "<<constraints<<" constraints\n";
     }
 };
-class InspectPhase : public goldenmodesB_indSU3 {
+template<class Model> class InspectPhase : public Model {
 public:
-    using goldenmodesB_indSU3::goldenmodesB_indSU3;
+    using Model::Model;
 
     void verifyPhaseCharts()
     {
@@ -46,33 +47,34 @@ public:
 
         // Initialise the model parameters before injecting individual predictions.
         std::vector<double> parameters;
-        for (unsigned i = 0; i < GetNParameters(); ++i) {
-            const auto& par = GetParameter(i);
+        for (unsigned i = 0; i < this->GetNParameters(); ++i) {
+            const auto& par = this->GetParameter(i);
             parameters.push_back(par.Fixed() ? par.GetFixedValue()
                                             : par.GetLowerLimit() + (.41 + .031*(i%5))*par.GetRangeWidth());
         }
-        LogLikelihood(parameters);
+        this->LogLikelihood(parameters);
 
         // Hold the other five LHCb coordinates at their published centers,
         // and go through the same model likelihood and capture paths as a fit.
-        channels = {"Bsjpsiphi"};
+        auto& obs = this->obs;
+        this->channels = {"Bsjpsiphi"};
         obs = {{"phis_Bsjpsiphi", -0.044}, {"lambda_Bsjpsiphi", 0.990},
                {"f_perp_Bsjpsiphi", 0.2471}, {"f_0_Bsjpsiphi", 0.5175},
                {"f_paral_Bsjpsiphi", 1. - 0.2471 - 0.5175},
                {"delta_perp_Bsjpsiphi", 2.924}};
         std::map<std::string, std::pair<TComplex, TComplex>> amplitudes;
-        SetWriteMCMCWeights();
+        this->SetWriteMCMCWeights();
         const auto weight = [&](double phase) {
             obs["delta_paral_Bsjpsiphi"] = phase;
-            const double ordinary = Calculate_CorrelatedObservables(amplitudes);
+            const double ordinary = this->Calculate_CorrelatedObservables(amplitudes);
             {
-                LikelihoodWeightOutput::Capture capture(likelihoodWeights);
-                close(Calculate_CorrelatedObservables(amplitudes), ordinary, 1.e-12,
+                LikelihoodWeightOutput::Capture capture(this->likelihoodWeights);
+                close(this->Calculate_CorrelatedObservables(amplitudes), ordinary, 1.e-12,
                       "phase lift changed the likelihood when capturing weights");
             }
             close(obs.at("delta_paral_Bsjpsiphi"), phase, 0.,
                   "phase lift changed the saved observable");
-            for (const auto& item : likelihoodWeights.Entries()) {
+            for (const auto& item : this->likelihoodWeights.Entries()) {
                 const auto& e = item.second;
                 if (e.active && e.kind == "correlated_block" && e.name == "Bsjpsiphi_LHCb2023sim")
                     return e.value;
@@ -85,30 +87,33 @@ public:
         close(left, -0.00982158348465, 1.e-9, "incorrect LHCb weight below pi");
         close(right, -0.00936521860866, 1.e-9, "incorrect LHCb weight above pi");
 
-        // Use the physical amplitude entry point for the tagged phase ratios.
-        channels = {"Bdjpsikst0"};
-        const auto phaseRatios = [&](double phase, double barPhase) {
-            obs.clear();
-            amplitudes = {{"Bdjpsikst0_0", {TComplex(1., 0.), TComplex(1., 0.)}},
-                          {"Bdjpsikst0_paral", {TComplex(1., phase, true), TComplex(1., barPhase, true)}},
-                          {"Bdjpsikst0_perp", {TComplex(1., phase, true), TComplex(1., barPhase, true)}}};
-            Calculate_UncorrelatedObservables(amplitudes);
-            return std::pair<double, double>{obs.at("ACP_delta_paral_Bdjpsikst0"),
-                                             obs.at("ACP_delta_perp_Bdjpsikst0")};
-        };
-        for (int i = -1; i <= 1; ++i) {
-            for (int j = -1; j <= 1; ++j) {
-                const auto ratios = phaseRatios(pi - 0.01 + i*2.*pi, -pi + 0.01 + j*2.*pi);
-                close(ratios.first, -0.02/(2.*pi), 1.e-13, "wrong parallel tag phase ratio");
-                close(ratios.second, 0.02/(2.*pi), 1.e-13, "wrong perpendicular tag phase ratio");
+        if constexpr (std::is_same_v<Model, goldenmodesB_indSU3>) {
+            // Use the physical amplitude entry point for the tagged phase ratios.
+            this->channels = {"Bdjpsikst0"};
+            const auto phaseRatios = [&](double phase, double barPhase) {
+                obs.clear();
+                amplitudes = {{"Bdjpsikst0_0", {TComplex(1., 0.), TComplex(1., 0.)}},
+                              {"Bdjpsikst0_paral", {TComplex(1., phase, true), TComplex(1., barPhase, true)}},
+                              {"Bdjpsikst0_perp", {TComplex(1., phase, true), TComplex(1., barPhase, true)}}};
+                this->Calculate_UncorrelatedObservables(amplitudes);
+                return std::pair<double, double>{obs.at("ACP_delta_paral_Bdjpsikst0"),
+                                                 obs.at("ACP_delta_perp_Bdjpsikst0")};
+            };
+            for (int i = -1; i <= 1; ++i) {
+                for (int j = -1; j <= 1; ++j) {
+                    const auto ratios = phaseRatios(pi - 0.01 + i*2.*pi, -pi + 0.01 + j*2.*pi);
+                    close(ratios.first, -0.02/(2.*pi), 1.e-13, "wrong parallel tag phase ratio");
+                    close(ratios.second, 0.02/(2.*pi), 1.e-13, "wrong perpendicular tag phase ratio");
+                }
             }
+            // Preserve the model's signed denominator away from the branch cut.
+            close(phaseRatios(-2.94, -2.92).first, -0.02/5.86, 1.e-13,
+                  "wrong parallel tag phase ratio in the native chart");
+            close(phaseRatios(2.94, 2.96).second, 0.02/5.90, 1.e-13,
+                  "wrong perpendicular tag phase ratio at the published point");
         }
-        // Preserve the model's signed denominator away from the branch cut.
-        close(phaseRatios(-2.94, -2.92).first, -0.02/5.86, 1.e-13,
-              "wrong parallel tag phase ratio in the native chart");
-        close(phaseRatios(2.94, 2.96).second, 0.02/5.90, 1.e-13,
-              "wrong perpendicular tag phase ratio at the published point");
-        std::cout << "PASS: correlated and tagged phase charts\n";
+        std::cout << "PASS: correlated" << (std::is_same_v<Model, goldenmodesB_indSU3> ? " and tagged" : "")
+                  << " phase charts\n";
     }
 };
 
@@ -120,7 +125,8 @@ int main(int argc,char**argv) {
     try {
         double ewp=.1,dsu3=.2;
         {Inspect<goldenmodesB> m(dsu3,ewp,true,size>1,size>1);m.verify(false);}
-        {InspectPhase m(ewp,false,true,false);m.verifyPhaseCharts();}
+        {InspectPhase<goldenmodesB> m(dsu3,ewp,false,true,false);m.verifyPhaseCharts();}
+        {InspectPhase<goldenmodesB_indSU3> m(ewp,false,true,false);m.verifyPhaseCharts();}
         for(const std::string mode: {"abs","complex","reim"}) {
             Inspect<goldenmodesB_indSU3> m(ewp,true,true,true,.3,true,false,false,false,false,false);
             m.SetSU3Weight(mode);m.verify(true);

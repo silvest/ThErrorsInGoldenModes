@@ -3808,6 +3808,9 @@ double goldenmodesB::Calculate_CorrelatedObservables(map<string, pair<TComplex, 
         {
             const string &obs_name = obs_names[i];
             res(i) = obs[obs_name];
+            // Use the Gaussian's local phase chart without changing the saved observable.
+            if (IsCorrelatedPhase(obs_name))
+                res(i) = LiftPhase(res(i), corrObs.getObs()(i));
         }
 
         ll_corr += CorrelatedWeight(key, corrObs, res, obs_names);
