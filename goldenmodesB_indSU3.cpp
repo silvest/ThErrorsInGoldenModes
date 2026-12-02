@@ -983,17 +983,17 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
         // CP violation for the different polarizations of Bdjpsirho0 from LHCb:2026pbn (Run II)
 
-        CorrData.push_back(dato(0.706, 0.086, 0.035)); // 2beta_0
+        CorrData.push_back(dato(0.706, 0.086, 0.070)); // 2beta_0
         names.push_back("2beta_0_Bdjpsirho0");
-        CorrData.push_back(dato(0.674, 0.097, 0.027)); // 2beta_paral
+        CorrData.push_back(dato(0.674, 0.097, 0.053)); // 2beta_paral
         names.push_back("2beta_paral_Bdjpsirho0");
-        CorrData.push_back(dato(0.696, 0.096, 0.032)); // 2beta_perp
+        CorrData.push_back(dato(0.696, 0.096, 0.066)); // 2beta_perp
         names.push_back("2beta_perp_Bdjpsirho0");
-        CorrData.push_back(dato(1.004, 0.045, 0.012)); // Lambda_0
+        CorrData.push_back(dato(1.004, 0.045, 0.056)); // Lambda_0
         names.push_back("lambda_0_Bdjpsirho0");
-        CorrData.push_back(dato(0.996, 0.072, 0.013)); // Lambda_paral
+        CorrData.push_back(dato(0.996, 0.072, 0.068)); // Lambda_paral
         names.push_back("lambda_paral_Bdjpsirho0");
-        CorrData.push_back(dato(1.203, 0.154, 0.045)); // Lambda_perp
+        CorrData.push_back(dato(1.203, 0.154, 0.080)); // Lambda_perp
         names.push_back("lambda_perp_Bdjpsirho0");
         // Populate the correlation matrix
         TMatrixDSym CorrBdjpsirh_pbn(6);
@@ -3851,8 +3851,8 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
         obs[br_obsKey] = br_predicted;
 
          if (meas.find(br_measKey) != meas.end()
-+            && channel != "Bdjpsik0s"
-+            && channel != "Bdjpsik0l")
+            && channel != "Bdjpsik0s"
+            && channel != "Bdjpsik0l")
         {
             double observed = meas.at(br_measKey).getMean();
             double uncertainty = meas.at(br_measKey).getSigma();
