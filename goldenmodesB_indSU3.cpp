@@ -762,7 +762,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBsjpsikbst(2, 5) = CorrBsjpsikbst(5, 2) = 0.01;
         CorrBsjpsikbst(2, 6) = CorrBsjpsikbst(6, 2) = 0.04;
         CorrBsjpsikbst(3, 3) = 1.;
-        CorrBsjpsikbst(3, 4) = CorrBsjpsikbst(4, 3) = -0.69; // Both phase coordinates are reversed.
+        CorrBsjpsikbst(3, 4) = CorrBsjpsikbst(4, 3) = 0.69; // Reflecting both phases leaves their mutual correlation unchanged.
         CorrBsjpsikbst(3, 5) = CorrBsjpsikbst(5, 3) = 0.09;
         CorrBsjpsikbst(3, 6) = CorrBsjpsikbst(6, 3) = - 0.05;
         CorrBsjpsikbst(4, 4) = 1.;
