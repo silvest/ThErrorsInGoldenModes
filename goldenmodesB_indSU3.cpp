@@ -150,6 +150,15 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
     TMatrixDSym CorrSyst(2);
     vector<string> names;
 
+    // For publications that provide a statistical correlation matrix but no
+    // systematic covariance, take the published systematic errors as diagonal.
+    const auto withDiagonalSystematics = [](const vector<dato>& measurements,
+                                            const TMatrixDSym& statCorrelation) {
+        TMatrixDSym systCorrelation(statCorrelation.GetNrows());
+        systCorrelation.UnitMatrix();
+        return CorrelatedGaussianObservables(measurements, statCorrelation, systCorrelation);
+    };
+
     if (BJPSIP)
     {
 
@@ -206,6 +215,8 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         // Correlated Measurements
 
         // Bdjpsik0s : C and S observables from CMS-PAS-BPH-26-005
+        // The PAS gives a single correlation per mode without separating components;
+        // retain the fit-correlation interpretation and take systematics as diagonal.
         CorrData.push_back(dato(0.013, 0.011, 0.006)); // C observable
         names.push_back("CBdjpsik0s");
         CorrData.push_back(dato(0.710, 0.013, 0.009)); // S observable
@@ -342,8 +353,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.; //
         CorrStat(1, 1) = 1.;
-        CorrStat(0, 1) = 0.197; // Correlation between C and S
-        CorrStat(1, 0) = 0.197; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = CorrStat(1, 0) = -0.197; // BaBar quotes +0.197 for its S; here S is negated.
 
         // Populate the correlation matrix
         CorrSyst(0, 0) = 1.; //
@@ -502,7 +512,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         names.clear();
 
         // Bsjpsik0s : C and S observables from CMS-PAS-BPH-26-005
-        CorrData.push_back(dato(-0.18, 0.23)); // C observable
+        CorrData.push_back(dato(-0.18, 0.23, 0.01)); // C observable (CMS-PAS-BPH-26-005, Sec. 9)
         names.push_back("CBsjpsik0s");
         CorrData.push_back(dato(0., 0.19)); // S observable
         names.push_back("SBsjpsik0s");
@@ -668,7 +678,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrData.clear();
         names.clear();
 
-        // phi and lambda for ATLAS:2020lbz (Run 1+2 combined)
+        // ATLAS:2020lbz, combined solution (b): values from Table 9, total correlations from Table 11.
         TMatrixDSym Corr5(5);
 
         CorrData.push_back(dato(-0.087, 0.036, 0.021)); // phi_s
@@ -683,15 +693,15 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         names.push_back("delta_paral_Bsjpsiphi");
         Corr5(1, 1) = Corr5(0, 0) = Corr5(2, 2) = Corr5(3, 3) = Corr5(4, 4) = 1.;
         Corr5(1, 0) = Corr5(0, 1) = -0.003;
-        Corr5(2, 0) = Corr5(0, 2) = -0.004;
+        Corr5(2, 0) = Corr5(0, 2) = 0.001;
         Corr5(3, 0) = Corr5(0, 3) = 0.004;
-        Corr5(4, 0) = Corr5(0, 4) = 0.007;
-        Corr5(1, 2) = Corr5(2, 1) = -0.341;
-        Corr5(1, 3) = Corr5(3, 1) = 0.133;
-        Corr5(1, 4) = Corr5(4, 1) = 0.522;
-        Corr5(2, 3) = Corr5(3, 2) = -0.034;
-        Corr5(2, 4) = Corr5(4, 2) = -0.103;
-        Corr5(3, 4) = Corr5(4, 3) = 0.254;
+        Corr5(4, 0) = Corr5(0, 4) = 0.002;
+        Corr5(1, 2) = Corr5(2, 1) = -0.071;
+        Corr5(1, 3) = Corr5(3, 1) = -0.053;
+        Corr5(1, 4) = Corr5(4, 1) = -0.132;
+        Corr5(2, 3) = Corr5(3, 2) = 0.004;
+        Corr5(2, 4) = Corr5(4, 2) = 0.012;
+        Corr5(3, 4) = Corr5(4, 3) = 0.098;
 
         corrmeas.insert(pair<string, CorrelatedGaussianObservables>("phi_Bsjpsiphi_ATLAS2020B", CorrelatedGaussianObservables(CorrData, Corr5)));
         corrmeas_channels.insert(pair<string, vector<string>>("phi_Bsjpsiphi_ATLAS2020B", names));
@@ -713,23 +723,24 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         meas.insert(pair<string, dato>("BRBsjpsikbst0", dato(4.13e-5, 0.12e-5, 0.07e-5, 0.14e-5, 0.45e-5))); // LHCb:2013lka
 
         // Angular analysis measurements: polarization fractions and CP asymmetries
-        //  LHCb:2025vrr (Use only run 2 since no correlation matrix is given for the combined Run 1+2)
+        // LHCb:2025vrr Run 2, Table 3 values and errors, Table 5 statistical correlations.
+        // No corresponding full matrix is published for the combined Run 1+2 result.
 
         TMatrixDSym CorrBsjpsikbst(7);
-        CorrData.push_back(dato(0.014, 0.030)); // A_CP_0
+        CorrData.push_back(dato(0.014, 0.029, 0.007)); // A_CP_0
         names.push_back("ACP_0_Bsjpsikbst0");
-        CorrData.push_back(dato(-0.055, 0.066)); // A_CP_paral
+        CorrData.push_back(dato(-0.055, 0.065, 0.007)); // A_CP_paral
         names.push_back("ACP_paral_Bsjpsikbst0");
-        CorrData.push_back(dato(0.060, 0.059)); // A_CP_perp
+        CorrData.push_back(dato(0.060, 0.057, 0.016)); // A_CP_perp
         names.push_back("ACP_perp_Bsjpsikbst0");
-        CorrData.push_back(dato(-2.879, 0.087)); // delta_paral - delta_0
+        CorrData.push_back(dato(-2.879, 0.085, 0.018)); // delta_paral - delta_0
         names.push_back("delta_paral_Bsjpsikbst0");
-        CorrData.push_back(dato(M_PI-0.057, 0.068)); // delta_perp - delta_0
+        CorrData.push_back(dato(M_PI-0.057, 0.065, 0.018)); // delta_perp - delta_0
         names.push_back("delta_perp_Bsjpsikbst0");
-        CorrData.push_back(dato(0.534, 0.015)); // f_0
+        CorrData.push_back(dato(0.534, 0.012, 0.009)); // f_0
         names.push_back("f_0_Bsjpsikbst0");
-        CorrData.push_back(dato(0.211, 0.015)); // f_perp
-        names.push_back("f_perp_Bsjpsikbst0");
+        CorrData.push_back(dato(0.211, 0.014, 0.005)); // f_paral
+        names.push_back("f_paral_Bsjpsikbst0");
 
         // Populate the correlation matrix
         CorrBsjpsikbst(0, 0) = 1.;
@@ -751,7 +762,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBsjpsikbst(2, 5) = CorrBsjpsikbst(5, 2) = 0.01;
         CorrBsjpsikbst(2, 6) = CorrBsjpsikbst(6, 2) = 0.04;
         CorrBsjpsikbst(3, 3) = 1.;
-        CorrBsjpsikbst(3, 4) = CorrBsjpsikbst(4, 3) = 0.69;
+        CorrBsjpsikbst(3, 4) = CorrBsjpsikbst(4, 3) = -0.69; // Both phase coordinates are reversed.
         CorrBsjpsikbst(3, 5) = CorrBsjpsikbst(5, 3) = 0.09;
         CorrBsjpsikbst(3, 6) = CorrBsjpsikbst(6, 3) = - 0.05;
         CorrBsjpsikbst(4, 4) = 1.;
@@ -762,7 +773,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBsjpsikbst(6, 6) = 1.;
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bsjpsikbst0_LHCb2025", CorrelatedGaussianObservables(CorrData, CorrBsjpsikbst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bsjpsikbst0_LHCb2025", withDiagonalSystematics(CorrData, CorrBsjpsikbst)));
         corrmeas_channels.insert(pair<string, vector<string>>("Bsjpsikbst0_LHCb2025", names));
         CorrData.clear();
         names.clear();
@@ -880,16 +891,16 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         meas.insert(pair<string, dato>(pdgaverage.getName(), dato(pdgaverage.getAverage(), pdgaverage.getUncertainty())));
         data.clear();
 
-        // Polarization fractions and phases from LHCb:2013vga
+        // LHCb:2013vga, Table 4 values and errors, Table 6 fit correlations.
 
         TMatrixDSym CorrBdjpsikst0(4);
-        CorrData.push_back(dato(0.227, sqrt(0.004 * 0.004 + 0.011 * 0.011))); // f_paral
+        CorrData.push_back(dato(0.227, 0.004, 0.011)); // f_paral
         names.push_back("f_paral_Bdjpsikst0");
-        CorrData.push_back(dato(0.201, sqrt(0.004 * 0.004 + 0.008 * 0.008))); // f_perp
+        CorrData.push_back(dato(0.201, 0.004, 0.008)); // f_perp
         names.push_back("f_perp_Bdjpsikst0");
-        CorrData.push_back(dato(-2.94, sqrt(0.02 * 0.02 + 0.03 * 0.03))); // delta_paral - delta_0
+        CorrData.push_back(dato(-2.94, 0.02, 0.03)); // delta_paral - delta_0
         names.push_back("delta_paral_Bdjpsikst0");
-        CorrData.push_back(dato(2.94, sqrt(0.02 * 0.02 + 0.02 * 0.02))); // delta_perp - delta_0
+        CorrData.push_back(dato(2.94, 0.02, 0.02)); // delta_perp - delta_0
         names.push_back("delta_perp_Bdjpsikst0");
 
         // Populate the correlation matrix
@@ -904,7 +915,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBdjpsikst0(2, 3) = CorrBdjpsikst0(3, 2) = 0.64;
         CorrBdjpsikst0(3, 3) = 1.;
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsikst0_LHCb2013", CorrelatedGaussianObservables(CorrData, CorrBdjpsikst0)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsikst0_LHCb2013", withDiagonalSystematics(CorrData, CorrBdjpsikst0)));
         corrmeas_channels.insert(pair<string, vector<string>>("Bdjpsikst0_LHCb2013", names));
         CorrData.clear();
         names.clear();
@@ -936,14 +947,14 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         meas.insert(pair<string, dato>(pdgaverage.getName(), dato(pdgaverage.getAverage(), pdgaverage.getUncertainty())));
         data.clear();
 
-        // CP violation for the different polarizations of Bdjpsirho0 from LHCb:2014xpr (Run I)
+        // LHCb:2014xpr Run 1, Fit 2. Keep the ordering of the rho submatrix in Table 3.
 
         CorrData.push_back(dato(-0.047, 0.034, 0.011)); // Alpha_0
         names.push_back("alpha_CP_0_Bdjpsirho0");
-        CorrData.push_back(dato(-0.060, 0.060, 0.007)); // Alpha_paral
-        names.push_back("alpha_CP_paral_Bdjpsirho0");
         CorrData.push_back(dato(0.020, 0.109, 0.018)); // Alpha_perp
         names.push_back("alpha_CP_perp_Bdjpsirho0");
+        CorrData.push_back(dato(-0.060, 0.060, 0.007)); // Alpha_paral
+        names.push_back("alpha_CP_paral_Bdjpsirho0");
         CorrData.push_back(dato(-3.3 / 180. * M_PI, 7.2 / 180. * M_PI, 1.7 / 180. * M_PI)); // 2beta_perp - 2beta_0
         names.push_back("delta2beta_perp_Bdjpsirho0");
         CorrData.push_back(dato(-0.5 / 180. * M_PI, 6.5 / 180. * M_PI, 1.6 / 180. * M_PI)); // 2beta_paral - 2beta_0
@@ -976,12 +987,12 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBdjpsirh(5, 5) = 1.;
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsirh_LHCb2014xpr", CorrelatedGaussianObservables(CorrData, CorrBdjpsirh)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsirh_LHCb2014xpr", withDiagonalSystematics(CorrData, CorrBdjpsirh)));
         corrmeas_channels.insert(pair<string, vector<string>>("Bdjpsirh_LHCb2014xpr", names));
         CorrData.clear();
         names.clear();
 
-        // CP violation for the different polarizations of Bdjpsirho0 from LHCb:2026pbn (Run II)
+        // LHCb:2026pbn Run 2 (final), Table 1 errors and Table 4 statistical correlations.
 
         CorrData.push_back(dato(0.706, 0.086, 0.070)); // 2beta_0
         names.push_back("2beta_0_Bdjpsirho0");
@@ -1021,7 +1032,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrBdjpsirh_pbn(5, 5) = 1.;
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsirh_LHCb2026pbn", CorrelatedGaussianObservables(CorrData, CorrBdjpsirh_pbn)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("Bdjpsirh_LHCb2026pbn", withDiagonalSystematics(CorrData, CorrBdjpsirh_pbn)));
         corrmeas_channels.insert(pair<string, vector<string>>("Bdjpsirh_LHCb2026pbn", names));
         CorrData.clear();
         names.clear();
@@ -1170,27 +1181,17 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         names.clear();
         CorrData.clear();
 
-        // Bsdspdsm : C and S observables from LHCb Run2 (part of arXiv:2409.03009 combination)
-        // We use C and S instead of phi_s and lambda to avoid using pre-averaged values
-        // From LHCb Run2: C = 0.128 ± 0.103(stat) ± 0.010(syst), S = 0.552 ± 0.100(stat) ± 0.010(syst)
-        // NOTE: These are for Bs→Ds⁺Ds⁻ from the same paper as Bd→D⁺D⁻
-        CorrData.push_back(dato(-0.053, 0.096, 0.020)); // C observable (NOTE: Check paper for actual values)
-        names.push_back("C_Bsdspdsm");
-        CorrData.push_back(dato(-0.055, 0.092, 0.021)); // S observable (NOTE: Check paper for actual values)
-        names.push_back("S_Bsdspdsm");
+        // LHCb:2024gkk, arXiv:2409.03009, Sec. 7: use the same Run 1+2
+        // sample as before, but in the published (phi_s, |lambda|) coordinates.
+        CorrData.push_back(dato(-0.055, 0.090, 0.021)); // phi_s (rad)
+        names.push_back("phis_Bsdspdsm");
+        CorrData.push_back(dato(1.054, 0.099, 0.020)); // |lambda|
+        names.push_back("lambda_Bsdspdsm");
 
-        CorrStat(0, 0) = 1.;
-        CorrStat(1, 1) = 1.;
-        CorrStat(0, 1) = 0.; // Correlation coefficient (CHECK PAPER)
-        CorrStat(1, 0) = 0.;
-
-        CorrSyst(0, 0) = 1.;
-        CorrSyst(1, 1) = 1.;
-        CorrSyst(0, 1) = 0.;
-        CorrSyst(1, 0) = 0.;
-
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsdspdsm_LHCb2024", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
-        corrmeas_channels.insert(pair<string, vector<string>>("CS_Bsdspdsm_LHCb2024", names));
+        CorrStat.UnitMatrix();
+        CorrStat(0, 1) = CorrStat(1, 0) = 0.005;
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("PhiLambda_Bsdspdsm_LHCb2024", withDiagonalSystematics(CorrData, CorrStat)));
+        corrmeas_channels.insert(pair<string, vector<string>>("PhiLambda_Bsdspdsm_LHCb2024", names));
         names.clear();
         CorrData.clear();
 
