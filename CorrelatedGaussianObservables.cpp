@@ -2,7 +2,6 @@
 #include <TMatrixDSymEigen.h>
 #include <unistd.h>  // for sleep()
 #include <cmath>
-#include <numbers>
 #include <stdexcept>
 
 CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
@@ -139,7 +138,7 @@ void CorrelatedGaussianObservables::setAngles(const vector<dato>& v_i)
 double CorrelatedGaussianObservables::residual(const TVectorD& v, int i) const
 {
     const double r = v(i) - Obs(i);
-    return Angle.at(i) ? std::remainder(r, 2. * std::numbers::pi) : r;
+    return Angle.at(i) ? std::remainder(r, 2. * M_PI) : r;
 }
 
 double CorrelatedGaussianObservables::logweight(const TVectorD& v) const {
