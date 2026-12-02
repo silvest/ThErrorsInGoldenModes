@@ -3850,7 +3850,9 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
         }
         obs[br_obsKey] = br_predicted;
 
-        if (meas.find(br_measKey) != meas.end())
+         if (meas.find(br_measKey) != meas.end()
++            && channel != "Bdjpsik0s"
++            && channel != "Bdjpsik0l")
         {
             double observed = meas.at(br_measKey).getMean();
             double uncertainty = meas.at(br_measKey).getSigma();
