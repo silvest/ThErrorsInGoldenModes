@@ -7,7 +7,6 @@
 #include <cmath>
 #include <stdexcept>
 #include <iomanip>
-#include <numbers>
 #include <sstream>
 
 LikelihoodWeightOutput& LikelihoodWeightOutput::operator=(const LikelihoodWeightOutput& other)
@@ -190,18 +189,6 @@ double GoldenModesLikelihoodModel::EvaluateOutputLikelihood(const std::vector<do
 {
     LikelihoodWeightOutput::Capture capture(likelihoodWeights);
     return LogLikelihood(parameters);
-}
-
-bool GoldenModesLikelihoodModel::IsCorrelatedPhase(const std::string& name)
-{
-    for (const char* prefix : {"delta_paral_", "delta_perp_", "delta2beta_", "2beta_", "phis_"})
-        if (name.rfind(prefix, 0) == 0) return true;
-    return false;
-}
-
-double GoldenModesLikelihoodModel::LiftPhase(double phase, double center)
-{
-    return center + std::remainder(phase - center, 2. * std::numbers::pi);
 }
 
 double GoldenModesLikelihoodModel::CorrelatedWeight(const std::string& group,

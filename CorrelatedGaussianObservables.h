@@ -23,13 +23,19 @@ public:
   CorrelatedGaussianObservables(vector<dato> v_i, const TMatrixDSym& corr_1, const TMatrixDSym& corr_2) ;
   CorrelatedGaussianObservables(vector<dato> v_i, const TMatrixDSym& corr_i) ;
   CorrelatedGaussianObservables(const CorrelatedGaussianObservables& orig)
-  :Obs(orig.getObs()),Cov(orig.getCov()) {};
+  :Obs(orig.getObs()),Cov(orig.getCov()),Angle(orig.Angle) {};
 
   const TVectorD& getObs() const { return Obs; }
 
   const TMatrixDSym& getCov() const { return Cov; }
 
   const size_t getNObs() const { return Obs.GetNoElements(); }
+
+  // True for entries built with dato::asAngle().
+  bool isAngle(size_t i) const { return Angle.at(i); }
+
+  // Prediction minus mean; for angles, the representative in (-pi, pi].
+  double residual(const TVectorD& v, int i) const;
 
   double logweight(const TVectorD& v) const;
   // HEPfit convention: full block, then logL(r)-logL(r with r_i=0).
@@ -39,6 +45,8 @@ public:
 private:
   TVectorD Obs;
   TMatrixDSym Cov;
+  std::vector<bool> Angle;
+  void setAngles(const vector<dato>& v_i);
 };
 
 #endif	/* CORRELATEDGAUSSIANOBSERVABLES_H */

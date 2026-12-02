@@ -1,6 +1,8 @@
 #include "CorrelatedGaussianObservables.h"
 #include <TMatrixDSymEigen.h>
 #include <unistd.h>  // for sleep()
+#include <cmath>
+#include <numbers>
 #include <stdexcept>
 
 CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
@@ -9,6 +11,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
 
     Int_t n = v_i.size(), i=0;
     Obs.ResizeTo(n);
+    setAngles(v_i);
     TVectorD Sig(n);
 
     for(vector<dato>::iterator it = v_i.begin(); it != v_i.end(); ++it) {
@@ -48,6 +51,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
   {
     Int_t n = v_i.size(), i=0;
     Obs.ResizeTo(n);
+    setAngles(v_i);
     TVectorD Sig1(n), Sig2(n);
 
     for(vector<dato>::iterator it = v_i.begin(); it != v_i.end(); ++it) {
@@ -88,6 +92,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
   {
     Int_t n = v_i.size(), i=0;
     Obs.ResizeTo(n);
+    setAngles(v_i);
     TVectorD Sig1(n), Sig2(n), Sig3(n);
 
     for(vector<dato>::iterator it = v_i.begin(); it != v_i.end(); ++it) {
@@ -124,6 +129,19 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
   }
 
 
+void CorrelatedGaussianObservables::setAngles(const vector<dato>& v_i)
+{
+    Angle.clear();
+    for (const auto& d : v_i)
+        Angle.push_back(d.isAngle());
+}
+
+double CorrelatedGaussianObservables::residual(const TVectorD& v, int i) const
+{
+    const double r = v(i) - Obs(i);
+    return Angle.at(i) ? std::remainder(r, 2. * std::numbers::pi) : r;
+}
+
 double CorrelatedGaussianObservables::logweight(const TVectorD& v) const {
     int n = Obs.GetNrows();
     double chisq = 0.;
@@ -132,9 +150,12 @@ double CorrelatedGaussianObservables::logweight(const TVectorD& v) const {
       cout << "Errore in getWeight()" << endl;
       exit(EXIT_FAILURE);
     }
+    TVectorD r(n);
+    for(int i = 0; i < n; i++)
+      r(i) = residual(v, i);
     for(int i = 0; i < n; i++)
       for(int j = 0; j < n; j++)
-	      chisq += (v(i)-Obs(i))*Cov(i,j)*(v(j)-Obs(j));
+	      chisq += r(i)*Cov(i,j)*r(j);
 
     return(-0.5*chisq);
   }
@@ -144,12 +165,14 @@ std::vector<double> CorrelatedGaussianObservables::computeLeaveOneOutWeights(con
     if (v.GetNrows() != Obs.GetNrows())
         throw std::invalid_argument("Correlated likelihood-weight vector has the wrong size");
     std::vector<double> weights(1, logweight(v));
+    TVectorD r(Obs.GetNrows());
+    for (int i = 0; i < Obs.GetNrows(); ++i)
+        r(i) = residual(v, i);
     for (int i = 0; i < Obs.GetNrows(); ++i) {
-        const double residual = v(i)-Obs(i);
         double cross = 0.;
         for (int j = 0; j < Obs.GetNrows(); ++j) if (j != i)
-            cross += (Cov(i,j)+Cov(j,i))*(v(j)-Obs(j));
-        weights.push_back(-0.5*residual*(Cov(i,i)*residual+cross));
+            cross += (Cov(i,j)+Cov(j,i))*r(j);
+        weights.push_back(-0.5*r(i)*(Cov(i,i)*r(i)+cross));
     }
     return weights;
 }

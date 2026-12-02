@@ -111,11 +111,48 @@ public:
                   "wrong parallel tag phase ratio in the native chart");
             close(phaseRatios(2.94, 2.96).second, 0.02/5.90, 1.e-13,
                   "wrong perpendicular tag phase ratio at the published point");
+
+            // Pin the 2pi jump of the lift at center +- pi, so that changing a chart
+            // center cannot silently move it towards the data.
+            const double paralCut = -2.94 + pi; // ~ +0.20
+            const double perpCut = 2.94 - pi;   // ~ -0.20
+            close(phaseRatios(paralCut - 0.03, paralCut - 0.01).first, 0.02/(2.*paralCut - 0.04), 1.e-12,
+                  "parallel tag phases below the jump were lifted");
+            close(phaseRatios(perpCut + 0.01, perpCut + 0.03).second, 0.02/(2.*perpCut + 0.04), 1.e-12,
+                  "perpendicular tag phases above the jump were lifted");
+            close(phaseRatios(paralCut - 0.01, paralCut + 0.01).first, (0.02 - 2.*pi)/(2.*paralCut - 2.*pi), 1.e-12,
+                  "parallel tag phase jump is not at center + pi");
+            close(phaseRatios(perpCut - 0.01, perpCut + 0.01).second, (0.02 - 2.*pi)/(2.*perpCut + 2.*pi), 1.e-12,
+                  "perpendicular tag phase jump is not at center - pi");
         }
         std::cout << "PASS: correlated" << (std::is_same_v<Model, goldenmodesB_indSU3> ? " and tagged" : "")
                   << " phase charts\n";
     }
 };
+
+// Angle flags travel with the data, survive the copy into corrmeas, and leave
+// ordinary entries unwrapped.
+void verifyCorrelatedAngleFlag()
+{
+    constexpr double pi = std::numbers::pi;
+    TMatrixDSym corr(2);
+    corr.UnitMatrix();
+    const CorrelatedGaussianObservables original({dato(3.1, 0.1).asAngle(), dato(3.1, 0.1)}, corr);
+    const CorrelatedGaussianObservables block(original);
+    if (!block.isAngle(0) || block.isAngle(1))
+        throw std::runtime_error("correlated angle flags lost in copy");
+    TVectorD prediction(2);
+    prediction(0) = 3.1 - 2.*pi;
+    prediction(1) = 3.1;
+    if (std::abs(block.logweight(prediction)) > 1.e-12)
+        throw std::runtime_error("flagged angle was not compared modulo 2pi");
+    prediction(1) = 3.1 - 2.*pi;
+    const double expected = -0.5*std::pow(2.*pi/0.1, 2);
+    if (std::abs(block.logweight(prediction) - expected) > 1.e-9*std::abs(expected)
+        || std::abs(block.computeLeaveOneOutWeights(prediction)[2] - expected) > 1.e-9*std::abs(expected))
+        throw std::runtime_error("unflagged entry was wrapped");
+    std::cout << "PASS: correlated angle flags\n";
+}
 
 int main(int argc,char**argv) {
     MPI_Init(&argc,&argv);int status=0,rank=0,size=0;
@@ -124,6 +161,7 @@ int main(int argc,char**argv) {
     if(rank==(size>1?1:0)) {
     try {
         double ewp=.1,dsu3=.2;
+        verifyCorrelatedAngleFlag();
         {Inspect<goldenmodesB> m(dsu3,ewp,true,size>1,size>1);m.verify(false);}
         {InspectPhase<goldenmodesB> m(dsu3,ewp,false,true,false);m.verifyPhaseCharts();}
         {InspectPhase<goldenmodesB_indSU3> m(ewp,false,true,false);m.verifyPhaseCharts();}

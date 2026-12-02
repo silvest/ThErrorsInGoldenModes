@@ -51,7 +51,7 @@ weights. Positive correlated-member contrasts are possible.
 | `kind` | Branch convention | Meaning | Additive |
 | --- | --- | --- | --- |
 | `uncorrelated` | `<measurement-key>_weight` | Actual individual Gaussian log-likelihood term, including any phase wrapping used by the model | yes |
-| `correlated_block` | `<dataset-key>_weight` | Full multivariate Gaussian log weight for that experimental dataset | yes |
+| `correlated_block` | `<dataset-key>_weight` | Full multivariate Gaussian log weight for that experimental dataset; entries built with `dato::asAngle()` use residuals modulo 2π | yes |
 | `correlated_member` | `<dataset-key>__<observable-name>_weight` | HEPfit-style residual-removal contrast within that dataset | no |
 | `constraint` | `SU3Breaking_weight` | Full SU(3)-breaking penalty included in `goldenmodesB_indSU3::LogLikelihood` | yes |
 

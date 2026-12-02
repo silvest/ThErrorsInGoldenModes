@@ -479,7 +479,7 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
 
         // LHCb:2023sim (Run 1+2 combined)
 
-        CorrData.push_back(dato(-0.044, 0.020)); // phi_s
+        CorrData.push_back(dato(-0.044, 0.020).asAngle()); // phi_s
         names.push_back("phis_Bsjpsiphi");
         CorrData.push_back(dato(0.990, 0.010)); // lambda
         names.push_back("lambda_Bsjpsiphi");
@@ -487,9 +487,9 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         names.push_back("f_perp_Bsjpsiphi");
         CorrData.push_back(dato(0.5175, 0.0035)); // f_0
         names.push_back("f_0_Bsjpsiphi");
-        CorrData.push_back(dato(2.924, 0.076)); // delta_perp - delta_0
+        CorrData.push_back(dato(2.924, 0.076).asAngle()); // delta_perp - delta_0
         names.push_back("delta_perp_Bsjpsiphi");
-        CorrData.push_back(dato(3.150, 0.062)); // delta_paral - delta_0
+        CorrData.push_back(dato(3.150, 0.062).asAngle()); // delta_paral - delta_0
         names.push_back("delta_paral_Bsjpsiphi");
 
         // Populate the correlation matrix
@@ -524,7 +524,7 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
 
         // CMS:2024znt (Run 1+2 combined)
 
-        CorrData.push_back(dato(-0.074, 0.023)); // phi_s
+        CorrData.push_back(dato(-0.074, 0.023).asAngle()); // phi_s
         names.push_back("phis_Bsjpsiphi");
         CorrData.push_back(dato(1.011, 0.019)); // lambda
         names.push_back("lambda_Bsjpsiphi");
@@ -532,9 +532,9 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         names.push_back("f_0_Bsjpsiphi");
         CorrData.push_back(dato(0.2417, 0.0036)); // f_perp
         names.push_back("f_perp_Bsjpsiphi");
-        CorrData.push_back(dato(3.152, 0.077)); // delta_paral - delta_0
+        CorrData.push_back(dato(3.152, 0.077).asAngle()); // delta_paral - delta_0
         names.push_back("delta_paral_Bsjpsiphi");
-        CorrData.push_back(dato(2.940, 0.098)); // delta_perp - delta_0
+        CorrData.push_back(dato(2.940, 0.098).asAngle()); // delta_perp - delta_0
         names.push_back("delta_perp_Bsjpsiphi");
 
         // Populate the correlation matrix
@@ -569,15 +569,15 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         // phi and lambda for ATLAS:2020lbz (Run 1+2 combined)
         TMatrixDSym Corr5(5);
 
-        CorrData.push_back(dato(-0.087, 0.036, 0.021)); // phi_s
+        CorrData.push_back(dato(-0.087, 0.036, 0.021).asAngle()); // phi_s
         names.push_back("phis_Bsjpsiphi");
         CorrData.push_back(dato(0.2218, 0.0017, 0.0021)); // f_paral
         names.push_back("f_paral_Bsjpsiphi");
         CorrData.push_back(dato(0.5152, 0.0012, 0.0034)); // f_0
         names.push_back("f_0_Bsjpsiphi");
-        CorrData.push_back(dato(3.03, 0.10, 0.05)); // delta_perp - delta_0
+        CorrData.push_back(dato(3.03, 0.10, 0.05).asAngle()); // delta_perp - delta_0
         names.push_back("delta_perp_Bsjpsiphi");
-        CorrData.push_back(dato(2.95, 0.05, 0.09)); // delta_par - delta_0
+        CorrData.push_back(dato(2.95, 0.05, 0.09).asAngle()); // delta_par - delta_0
         names.push_back("delta_paral_Bsjpsiphi");
         Corr5(1, 1) = Corr5(0, 0) = Corr5(2, 2) = Corr5(3, 3) = Corr5(4, 4) = 1.;
         Corr5(1, 0) = Corr5(0, 1) = -0.003;
@@ -620,9 +620,9 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         names.push_back("ACP_paral_Bsjpsikbst0");
         CorrData.push_back(dato(0.060, 0.059)); // A_CP_perp
         names.push_back("ACP_perp_Bsjpsikbst0");
-        CorrData.push_back(dato(2.879, 0.087)); // delta_paral - delta_0
+        CorrData.push_back(dato(2.879, 0.087).asAngle()); // delta_paral - delta_0
         names.push_back("delta_paral_Bsjpsikbst0");
-        CorrData.push_back(dato(0.057, 0.068)); // delta_perp - delta_0
+        CorrData.push_back(dato(0.057, 0.068).asAngle()); // delta_perp - delta_0
         names.push_back("delta_perp_Bsjpsikbst0");
         CorrData.push_back(dato(0.534, 0.015)); // f_0
         names.push_back("f_0_Bsjpsikbst0");
@@ -787,9 +787,9 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         names.push_back("f_paral_Bdjpsikst0");
         CorrData.push_back(dato(0.201, sqrt(0.004 * 0.004 + 0.008 * 0.008))); // f_perp
         names.push_back("f_perp_Bdjpsikst0");
-        CorrData.push_back(dato(-2.94, sqrt(0.02 * 0.02 + 0.03 * 0.03))); // delta_paral - delta_0
+        CorrData.push_back(dato(-2.94, sqrt(0.02 * 0.02 + 0.03 * 0.03)).asAngle()); // delta_paral - delta_0
         names.push_back("delta_paral_Bdjpsikst0");
-        CorrData.push_back(dato(2.94, sqrt(0.02 * 0.02 + 0.02 * 0.02))); // delta_perp - delta_0
+        CorrData.push_back(dato(2.94, sqrt(0.02 * 0.02 + 0.02 * 0.02)).asAngle()); // delta_perp - delta_0
         names.push_back("delta_perp_Bdjpsikst0");
 
         // Populate the correlation matrix
@@ -844,11 +844,11 @@ goldenmodesB::goldenmodesB(double &dsu3_limit_in, double &ewp_limit_in, bool BJP
         names.push_back("alpha_CP_paral_Bdjpsirho0");
         CorrData.push_back(dato(0.020, 0.109, 0.018)); // Alpha_perp
         names.push_back("alpha_CP_perp_Bdjpsirho0");
-        CorrData.push_back(dato(-3.3 / 180. * M_PI, 7.2 / 180. * M_PI, 1.7 / 180. * M_PI)); // 2beta_perp - 2beta_0
+        CorrData.push_back(dato(-3.3 / 180. * M_PI, 7.2 / 180. * M_PI, 1.7 / 180. * M_PI).asAngle()); // 2beta_perp - 2beta_0
         names.push_back("2beta_perp_Bdjpsirho0");
-        CorrData.push_back(dato(-0.5 / 180. * M_PI, 6.5 / 180. * M_PI, 1.6 / 180. * M_PI)); // 2beta_paral - 2beta_0
+        CorrData.push_back(dato(-0.5 / 180. * M_PI, 6.5 / 180. * M_PI, 1.6 / 180. * M_PI).asAngle()); // 2beta_paral - 2beta_0
         names.push_back("2beta_paral_Bdjpsirho0");
-        CorrData.push_back(dato(42.1 / 180. * M_PI, 10.2 / 180. * M_PI, 5.0 / 180. * M_PI)); // 2beta_0
+        CorrData.push_back(dato(42.1 / 180. * M_PI, 10.2 / 180. * M_PI, 5.0 / 180. * M_PI).asAngle()); // 2beta_0
         names.push_back("2beta_0_Bdjpsirho0");
         // Populate the correlation matrix
         TMatrixDSym CorrBdjpsirh(6);
@@ -3808,9 +3808,6 @@ double goldenmodesB::Calculate_CorrelatedObservables(map<string, pair<TComplex, 
         {
             const string &obs_name = obs_names[i];
             res(i) = obs[obs_name];
-            // Use the Gaussian's local phase chart without changing the saved observable.
-            if (IsCorrelatedPhase(obs_name))
-                res(i) = LiftPhase(res(i), corrObs.getObs()(i));
         }
 
         ll_corr += CorrelatedWeight(key, corrObs, res, obs_names);

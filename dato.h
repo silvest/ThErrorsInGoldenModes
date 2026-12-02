@@ -73,8 +73,22 @@ public:
         return sigma4;
     }
 
+    // Mark the measurement as an angle, defined modulo 2pi. Correlated Gaussians
+    // then take the residual of this entry in the chart centered on the mean.
+    dato& asAngle()
+    {
+        angle = true;
+        return *this;
+    }
+
+    bool isAngle() const
+    {
+        return angle;
+    }
+
 private:
     double mean, sigma, sigma1, sigma2, sigma3, sigma4;
+    bool angle = false;
 
 };
 
