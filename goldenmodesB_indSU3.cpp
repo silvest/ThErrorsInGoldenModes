@@ -1266,6 +1266,14 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         }
     }
 
+    // LHCb:2013vga polarization CP asymmetries are individual measurements.
+    if (flagBJPSIV)
+    {
+        for (const char* name : {"ACP_fparal_Bdjpsikst0", "ACP_fperp_Bdjpsikst0",
+                                 "ACP_delta_paral_Bdjpsikst0", "ACP_delta_perp_Bdjpsikst0"})
+            histos.createH1D(name, 500, 0.0, 0.0);
+    }
+
     histos.createH1D("2beta", 500, 0.0, 0.0);
     histos.createH1D("phis", 500, 0.0, 0.0);
     histos.createH1D("myphis", 500, 0.0, 0.0);
