@@ -31,6 +31,76 @@ public:
         std::cout<<"PASS: "<<groups<<" blocks, "<<singles<<" singles, "<<members<<" member contrasts, "<<constraints<<" constraints\n";
     }
 };
+class InspectPhase : public goldenmodesB_indSU3 {
+public:
+    using goldenmodesB_indSU3::goldenmodesB_indSU3;
+
+    void verifyPhaseCharts()
+    {
+        const double pi = std::acos(-1.);
+        const auto close = [](double actual, double expected, double tolerance, const char* message) {
+            if (!std::isfinite(actual) || std::abs(actual - expected) > tolerance)
+                throw std::runtime_error(message);
+        };
+
+        // Hold the other five LHCb coordinates at their published centers,
+        // and go through the same model likelihood and capture paths as a fit.
+        channels = {"Bsjpsiphi"};
+        obs = {{"phis_Bsjpsiphi", -0.044}, {"lambda_Bsjpsiphi", 0.990},
+               {"f_perp_Bsjpsiphi", 0.2471}, {"f_0_Bsjpsiphi", 0.5175},
+               {"f_paral_Bsjpsiphi", 1. - 0.2471 - 0.5175},
+               {"delta_perp_Bsjpsiphi", 2.924}};
+        std::map<std::string, std::pair<TComplex, TComplex>> amplitudes;
+        SetWriteMCMCWeights();
+        const auto weight = [&](double phase) {
+            obs["delta_paral_Bsjpsiphi"] = phase;
+            const double ordinary = Calculate_CorrelatedObservables(amplitudes);
+            {
+                LikelihoodWeightOutput::Capture capture(likelihoodWeights);
+                close(Calculate_CorrelatedObservables(amplitudes), ordinary, 1.e-12,
+                      "phase lift changed the likelihood when capturing weights");
+            }
+            close(obs.at("delta_paral_Bsjpsiphi"), phase, 0.,
+                  "phase lift changed the saved observable");
+            for (const auto& item : likelihoodWeights.Entries()) {
+                const auto& e = item.second;
+                if (e.active && e.kind == "correlated_block" && e.name == "Bsjpsiphi_LHCb2023sim")
+                    return e.value;
+            }
+            throw std::runtime_error("LHCb phase block missing from captured weights");
+        };
+        close(weight(3.150 - 2.*pi), 0., 1.e-12, "wrapped LHCb center did not give zero pull");
+        const double left = weight(pi - 1.e-4);
+        const double right = weight(-pi + 1.e-4);
+        close(left, -0.00982158348465, 1.e-9, "incorrect LHCb weight below pi");
+        close(right, -0.00936521860866, 1.e-9, "incorrect LHCb weight above pi");
+
+        // Use the physical amplitude entry point for the tagged phase ratios.
+        channels = {"Bdjpsikst0"};
+        const auto phaseRatios = [&](double phase, double barPhase) {
+            obs.clear();
+            amplitudes = {{"Bdjpsikst0_0", {TComplex(1., 0.), TComplex(1., 0.)}},
+                          {"Bdjpsikst0_paral", {TComplex(1., phase, true), TComplex(1., barPhase, true)}},
+                          {"Bdjpsikst0_perp", {TComplex(1., phase, true), TComplex(1., barPhase, true)}}};
+            Calculate_UncorrelatedObservables(amplitudes);
+            return std::pair<double, double>{obs.at("ACP_delta_paral_Bdjpsikst0"),
+                                             obs.at("ACP_delta_perp_Bdjpsikst0")};
+        };
+        for (int i = -1; i <= 1; ++i) {
+            for (int j = -1; j <= 1; ++j) {
+                const auto ratios = phaseRatios(pi - 0.01 + i*2.*pi, -pi + 0.01 + j*2.*pi);
+                close(ratios.first, -0.02/(2.*pi), 1.e-13, "wrong parallel tag phase ratio");
+                close(ratios.second, 0.02/(2.*pi), 1.e-13, "wrong perpendicular tag phase ratio");
+            }
+        }
+        close(phaseRatios(-2.94, -2.92).first, 0.02/5.86, 1.e-13,
+              "wrong parallel tag phase ratio at the published point");
+        close(phaseRatios(2.94, 2.96).second, 0.02/5.90, 1.e-13,
+              "wrong perpendicular tag phase ratio at the published point");
+        std::cout << "PASS: correlated and tagged phase charts\n";
+    }
+};
+
 int main(int argc,char**argv) {
     MPI_Init(&argc,&argv);int status=0,rank=0,size=0;
     MPI_Comm_rank(MPI_COMM_WORLD,&rank);MPI_Comm_size(MPI_COMM_WORLD,&size);
@@ -39,6 +109,7 @@ int main(int argc,char**argv) {
     try {
         double ewp=.1,dsu3=.2;
         {Inspect<goldenmodesB> m(dsu3,ewp,true,size>1,size>1);m.verify(false);}
+        {InspectPhase m(ewp,false,true,false);m.verifyPhaseCharts();}
         for(const std::string mode: {"abs","complex","reim"}) {
             Inspect<goldenmodesB_indSU3> m(ewp,true,true,true,.3,true,false,false,false,false,false);
             m.SetSU3Weight(mode);m.verify(true);
