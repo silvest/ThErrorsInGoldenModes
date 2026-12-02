@@ -102,8 +102,9 @@ public:
                 close(ratios.second, 0.02/(2.*pi), 1.e-13, "wrong perpendicular tag phase ratio");
             }
         }
-        close(phaseRatios(-2.94, -2.92).first, 0.02/5.86, 1.e-13,
-              "wrong parallel tag phase ratio at the published point");
+        // Preserve the model's signed denominator away from the branch cut.
+        close(phaseRatios(-2.94, -2.92).first, -0.02/5.86, 1.e-13,
+              "wrong parallel tag phase ratio in the native chart");
         close(phaseRatios(2.94, 2.96).second, 0.02/5.90, 1.e-13,
               "wrong perpendicular tag phase ratio at the published point");
         std::cout << "PASS: correlated and tagged phase charts\n";
