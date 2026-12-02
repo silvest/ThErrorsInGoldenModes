@@ -43,6 +43,15 @@ public:
                 throw std::runtime_error(message);
         };
 
+        // Initialise the model parameters before injecting individual predictions.
+        std::vector<double> parameters;
+        for (unsigned i = 0; i < GetNParameters(); ++i) {
+            const auto& par = GetParameter(i);
+            parameters.push_back(par.Fixed() ? par.GetFixedValue()
+                                            : par.GetLowerLimit() + (.41 + .031*(i%5))*par.GetRangeWidth());
+        }
+        LogLikelihood(parameters);
+
         // Hold the other five LHCb coordinates at their published centers,
         // and go through the same model likelihood and capture paths as a fit.
         channels = {"Bsjpsiphi"};
