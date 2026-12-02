@@ -3,7 +3,6 @@
 #include <mpi.h>
 #include <cmath>
 #include <iostream>
-#include <numbers>
 #include <stdexcept>
 #include <type_traits>
 
@@ -39,7 +38,7 @@ public:
 
     void verifyPhaseCharts()
     {
-        constexpr double pi = std::numbers::pi;
+        constexpr double pi = M_PI;
         const auto close = [](double actual, double expected, double tolerance, const char* message) {
             if (!std::isfinite(actual) || std::abs(actual - expected) > tolerance)
                 throw std::runtime_error(message);
@@ -134,7 +133,7 @@ public:
 // ordinary entries unwrapped.
 void verifyCorrelatedAngleFlag()
 {
-    constexpr double pi = std::numbers::pi;
+    constexpr double pi = M_PI;
     TMatrixDSym corr(2);
     corr.UnitMatrix();
     const CorrelatedGaussianObservables original({dato(3.1, 0.1).asAngle(), dato(3.1, 0.1)}, corr);
