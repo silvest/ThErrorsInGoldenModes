@@ -46,13 +46,13 @@ ROOT streams the rows rather than retaining a full chain in memory.
 
 All values are **log weights**, with the same omitted normalization constants
 as the model's likelihood. They are not exponentiated probabilities or importance
-weights. Positive correlated-member contrasts are possible.
+weights. Correlated-member weights are never positive.
 
 | `kind` | Branch convention | Meaning | Additive |
 | --- | --- | --- | --- |
 | `uncorrelated` | `<measurement-key>_weight` | Actual individual Gaussian log-likelihood term, including any phase wrapping used by the model | yes |
 | `correlated_block` | `<dataset-key>_weight` | Full multivariate Gaussian log weight for that experimental dataset; entries built with `dato::asAngle()` use residuals modulo 2π | yes |
-| `correlated_member` | `<dataset-key>__<observable-name>_weight` | HEPfit-style residual-removal contrast within that dataset | no |
+| `correlated_member` | `<dataset-key>__<observable-name>_weight` | Conditional log weight of that observable given the other members of its dataset (as in HEPfit) | no |
 | `constraint` | `SU3Breaking_weight` | Full SU(3)-breaking penalty included in `goldenmodesB_indSU3::LogLikelihood` | yes |
 
 Group-prefixed member names distinguish experiments that measure the same
@@ -88,17 +88,22 @@ This follows HEPfit's `computeLeaveOneOutWeights` implementation. Let
 
 ```text
 block       = -1/2 r^T P r
-member_i    = block(r) - block(r with r_i = 0)
-            = -1/2 P_ii r_i^2 - r_i sum_{j != i} P_ij r_j
+member_i    = -1/2 (P r)_i^2 / P_ii
+            = log p(d_i | d_{j != i}) + constant
 ```
 
-The other residuals and the full precision matrix are held fixed. This is
-**not** the marginal likelihood obtained by deleting a measurement and
-re-inverting its reduced covariance matrix. Member contrasts generally do not
-sum to the block weight, because the cross terms occur in multiple contrasts.
-For additive information accounting, use the full correlated block once.
-Member contrasts support the same convention as the existing HEPfit output;
-do not add them to the block or to `WeightSum`.
+`member_i` is the conditional log weight of observable `i` given the other
+members of its dataset, and `block - member_i` is the log weight of the dataset
+with observable `i` deleted, i.e. with its reduced covariance matrix
+re-inverted (marginal deletion). Removing `member_i` from the log-likelihood is
+therefore exactly leaving observable `i` out. Member weights generally do not
+sum to the block weight: for additive information accounting, use the full
+correlated block once, and do not add members to the block or to `WeightSum`.
+
+Until December 2026 (as in HEPfit before November 2026) the member weight was
+the residual-removal contrast `block(r) - block(r with r_i = 0)`, which keeps
+the other residuals and the full precision matrix fixed and is not a
+leave-one-out quantity.
 
 ## Reading the output
 
@@ -137,10 +142,10 @@ python /Users/silvest/farm/SMEFT_Fits/psis_loo_weights.py \
 ```
 
 Its FI proxy uses the stored per-state values directly. Its IS-LOO interpretation
-applies to an additive individual likelihood or a full correlated block. For a
-correlated-member branch it instead removes the residual-removal contrast, not
-the measurement's marginal likelihood. The script does not currently consult
-the `additive` or `kind` metadata: interpret those member rows as contrasts.
+applies to an additive individual likelihood, a full correlated block and a
+correlated-member branch, whose removal deletes that observable from its
+dataset. The script does not consult the `additive` or `kind` metadata, so
+members and their blocks are listed side by side.
 `SU3Breaking` is constraint sensitivity, not an experimental observable.
 The script's source-location/category mode expects HEPfit `.conf` files;
 GoldenModes defines its measurements in C++, so those source categories are

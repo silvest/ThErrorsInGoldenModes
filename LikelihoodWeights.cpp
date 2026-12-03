@@ -102,7 +102,7 @@ void LikelihoodWeightOutput::AddBranches(Entry& entry)
     infoBranch = entry.branch; infoName = entry.name; infoKind = entry.kind;
     infoGroup = entry.group; infoAdditive = entry.additive;
     infoDefinition = entry.additive ? "additive log-likelihood term" :
-        "logL_block(r)-logL_block(r with this residual set to zero); not additive or marginal leave-one-out";
+        "conditional log weight given the other members of its block: logL_block minus logL of the block without this member; not additive";
     if (schema->Fill() < 0) throw std::runtime_error("Cannot write likelihood-weight definitions");
     schemaChanged = true;
 }
