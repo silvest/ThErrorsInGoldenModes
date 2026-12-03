@@ -1,6 +1,59 @@
 #include "CorrelatedGaussianObservables.h"
 #include <TMatrixDSymEigen.h>
-#include <unistd.h>  // for sleep()
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <TDecompChol.h>
+#include <sstream>
+
+namespace {
+// Inverts the covariance through the Cholesky decomposition of the correlation matrix
+// R = S^-1 C S^-1, with S = diag(sqrt(C_ii)): C^-1 = S^-1 R^-1 S^-1.
+// ROOT's InvertFast() uses Cramer's rule up to 6x6 and, for larger matrices, an LU
+// decomposition that declares a pivot below DBL_EPSILON singular (an absolute threshold)
+// and then leaves the matrix unchanged: for a set of more than six observables with small
+// errors the covariance itself would be used as its inverse, with only a ROOT error message.
+// R has entries of order 1, and its Cholesky decomposition exists only if it is positive
+// definite, which is now required.
+void invertCovariance(TMatrixDSym& Cov, const TVectorD& Obs)
+{
+    const int n = Cov.GetNrows();
+    std::ostringstream set;
+    set << "the set of " << n << " correlated observables with central values";
+    for (int i = 0; i < n; i++) set << " " << Obs(i);
+
+    TVectorD s(n);
+    for (int i = 0; i < n; i++) {
+        if (!(Cov(i, i) > 0.))
+            throw std::runtime_error("CorrelatedGaussianObservables: non-positive variance in " + set.str());
+        s(i) = std::sqrt(Cov(i, i));
+    }
+    TMatrixDSym R(n);
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            R(i, j) = 0.5 * (Cov(i, j) + Cov(j, i)) / (s(i) * s(j));
+
+    TDecompChol chol(R);
+    if (!chol.Decompose()) {
+        TMatrixDSymEigen RES(R);
+        const TVectorD egval(RES.GetEigenValues());
+        double minEigenvalue = egval(0);
+        for (int i = 1; i < n; i++) minEigenvalue = std::min(minEigenvalue, egval(i));
+        std::ostringstream out;
+        out << "CorrelatedGaussianObservables: the covariance matrix of " << set.str()
+            << " is not positive definite (smallest eigenvalue of its correlation matrix " << minEigenvalue << ")";
+        throw std::runtime_error(out.str());
+    }
+    TMatrixDSym Rinv(n);
+    if (!chol.Invert(Rinv))
+        throw std::runtime_error("CorrelatedGaussianObservables: inversion failed for " + set.str());
+    // symmetrised: the inverse is computed column by column
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            Cov(i, j) = 0.5 * (Rinv(i, j) + Rinv(j, i)) / (s(i) * s(j));
+}
+}
+
 
 CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
         const TMatrixDSym& corr_i)
@@ -22,23 +75,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
 
     //norm = 1./sqrt(pow(2.*M_PI,n)*Cov.Determinant()); //Fattore di Normalizzazione inutile per il fattore di Bayes
 
-    // Check covariance is positive definite
-    TMatrixDSymEigen covES(Cov);
-    TVectorD egval(covES.GetEigenValues());
-    unsigned int EVbad = 0;
-    for (unsigned int i = 0; i < n; i++) {
-        if (egval(i) <= 0.) {
-            EVbad++;
-        }
-    }
-    if (EVbad > 0) {
-        std::cout << "WARNING: Covariance matrix of the correlated observables is not a positive definite matrix!" << std::endl;
-        std::cout << "("<< EVbad <<" non positive eigenvalue(s).)" << std::endl;
-            sleep(2);
-        }
-
-
-    Cov.InvertFast();
+    invertCovariance(Cov, Obs);
 
   }
 
@@ -62,23 +99,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
 
     //    norm = 1./sqrt(pow(2.*M_PI,n)*Cov.Determinant());
 
-    // Check covariance is positive definite
-    TMatrixDSymEigen covES(Cov);
-    TVectorD egval(covES.GetEigenValues());
-    unsigned int EVbad = 0;
-    for (unsigned int i = 0; i < n; i++) {
-        if (egval(i) <= 0.) {
-            EVbad++;
-        }
-    }
-    if (EVbad > 0) {
-        std::cout << "WARNING: Covariance matrix of the correlated observables is not a positive definite matrix!" << std::endl;
-        std::cout << "("<< EVbad <<" non positive eigenvalue(s).)" << std::endl;
-            sleep(2);
-        }
-
-
-    Cov.InvertFast(); //Calcola l'inversa
+    invertCovariance(Cov, Obs);
 
   }
 
@@ -103,22 +124,7 @@ CorrelatedGaussianObservables::CorrelatedGaussianObservables(vector<dato> v_i,
 
     //    norm = 1./sqrt(pow(2.*M_PI,n)*Cov.Determinant());
 
-    // Check covariance is positive definite
-    TMatrixDSymEigen covES(Cov);
-    TVectorD egval(covES.GetEigenValues());
-    unsigned int EVbad = 0;
-    for (unsigned int i = 0; i < n; i++) {
-        if (egval(i) <= 0.) {
-            EVbad++;
-        }
-    }
-    if (EVbad > 0) {
-        std::cout << "WARNING: Covariance matrix of the correlated observables is not a positive definite matrix!" << std::endl;
-        std::cout << "("<< EVbad <<" non positive eigenvalue(s).)" << std::endl;
-            sleep(2);
-        }
-    
-    Cov.InvertFast(); //Calcola l'inversa
+    invertCovariance(Cov, Obs);
 
   }
 
