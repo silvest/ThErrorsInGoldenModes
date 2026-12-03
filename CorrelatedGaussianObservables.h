@@ -38,8 +38,10 @@ public:
   double residual(const TVectorD& v, int i) const;
 
   double logweight(const TVectorD& v) const;
-  // HEPfit convention: full block, then logL(r)-logL(r with r_i=0).
-  // Member contrasts are NOT an additive decomposition or marginal deletion.
+  // As in HEPfit: the full block, then for each member the conditional log weight
+  // log p(d_i | d_{-i}) = -1/2 (C^-1 r)_i^2 / (C^-1)_ii (constant omitted, as in logweight()).
+  // block - member_i is the log weight of the set without member i (marginal deletion);
+  // the members do not add up to the block.
   std::vector<double> computeLeaveOneOutWeights(const TVectorD& v) const;
 
 private:

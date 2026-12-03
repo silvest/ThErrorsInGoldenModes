@@ -54,11 +54,13 @@ static void math_and_schema_tests() {
     TVectorD r(2);r(0)=1.;r(1)=2.;auto correlated=measurement();
     const auto w=correlated.computeLeaveOneOutWeights(r);
     check(std::abs(w[0]+2.)<1.e-12,"incorrect correlated-block weight");
-    check(std::abs(w[1]-2./3.)<1.e-12 && std::abs(w[2]+4./3.)<1.e-12,"HEPfit member contrast differs");
-    check(w[1]>0. && std::abs(w[1]+w[2]-w[0])>1.,"correlated contrasts incorrectly assumed additive");
+    // r=(1,2), rho=1/2: P r = (0,2), P_ii = 4/3, so the conditional weights are (0, -3/2)
+    check(std::abs(w[1])<1.e-12 && std::abs(w[2]+1.5)<1.e-12,"conditional member weight differs");
+    check(w[1]<=0. && w[2]<=0. && std::abs(w[1]+w[2]-w[0])>.1,"correlated members incorrectly assumed additive");
     for(int i=0;i<2;++i) {
-        TVectorD zeroed(r);zeroed(i)=0.;
-        check(std::abs(w[i+1]-(w[0]-correlated.logweight(zeroed)))<1.e-12,"residual-removal definition differs");
+        // block - member_i = log weight of the other observable alone (unit variance)
+        const double other=r(1-i);
+        check(std::abs((w[0]-w[i+1])-(-0.5*other*other))<1.e-12,"member is not a marginal deletion");
     }
     const auto independent=measurement(0.).computeLeaveOneOutWeights(r);
     check(std::abs(independent[1]+independent[2]-independent[0])<1.e-12,"independent limit incorrect");

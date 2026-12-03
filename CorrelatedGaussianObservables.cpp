@@ -171,11 +171,15 @@ std::vector<double> CorrelatedGaussianObservables::computeLeaveOneOutWeights(con
     TVectorD r(Obs.GetNrows());
     for (int i = 0; i < Obs.GetNrows(); ++i)
         r(i) = residual(v, i);
+    // Member i: the conditional log weight of observable i given the others in the set,
+    // log p(d_i | d_{-i}) = -1/2 (P r)_i^2 / P_ii, with P = C^-1 and the constant omitted as in
+    // logweight(). block - member_i is the log weight of the set without observable i (its
+    // reduced covariance re-inverted), which is what leaving observable i out requires.
     for (int i = 0; i < Obs.GetNrows(); ++i) {
-        double cross = 0.;
-        for (int j = 0; j < Obs.GetNrows(); ++j) if (j != i)
-            cross += (Cov(i,j)+Cov(j,i))*r(j);
-        weights.push_back(-0.5*r(i)*(Cov(i,i)*r(i)+cross));
+        double projected = 0.;
+        for (int j = 0; j < Obs.GetNrows(); ++j)
+            projected += 0.5*(Cov(i,j)+Cov(j,i))*r(j);
+        weights.push_back(Cov(i,i) > 0. ? -0.5*projected*projected/Cov(i,i) : 0.);
     }
     return weights;
 }
