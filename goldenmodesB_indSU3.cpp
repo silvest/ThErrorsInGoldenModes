@@ -933,11 +933,6 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 	    meas.insert(pair<string, dato>("ACP_delta_paral_Bdjpsikst0", dato(0.003, 0.007, 0.002))); // LHCb:2013vga
         meas.insert(pair<string, dato>("ACP_delta_perp_Bdjpsikst0", dato(0.003, 0.005, 0.001)));   // LHCb:2013vga
 
-        // CBdjpsikst0
-        meas.insert(pair<string, dato>("CBdjpsikst0", dato(0.025, 0.083, 0.054))); // BaBar:2009byl
-
-        // SBdjpsikst0
-        meas.insert(pair<string, dato>("SBdjpsikst0", dato(0.601, 0.239, 0.087))); // BaBar:2009byl
 
         /////////////////////////////
         // Bdjpsirho0
