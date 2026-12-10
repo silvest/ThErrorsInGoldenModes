@@ -1,0 +1,99 @@
+observable	column	error_type	error	floor	enabled	reason	angle
+BRBdjpsietap	obs__BR_Bdjpsietap	relative	0.3	1e-09	1	Independent absolute BR measurement; do not derive from existing ratios	0
+BRBsjpsietap	obs__BR_Bsjpsietap	relative	0.1	1e-09	1	Independent absolute BR measurement; do not derive from existing ratios	0
+BRBsjpsiom	obs__BR_Bsjpsiom	relative	0.3	1e-09	1	Independent absolute BR measurement; do not derive from existing ratios	0
+BRBsjpsirho0	obs__BR_Bsjpsirho0	relative	0.3	1e-09	1	Independent absolute BR measurement; do not derive from existing ratios	0
+BRBdd0d0b	obs__BR_Bdd0d0b	relative	0.3	1e-09	1	Hypothetical independent absolute BR detection; where ratio exists assume distinct measurement, no shared experimental errors modeled	0
+BRBddspdm	obs__BR_Bddspdm	relative	0.3	1e-09	0	Already measured in Dupdated baseline; do not add again	0
+BRBddspdsm	obs__BR_Bddspdsm	relative	0.3	1e-09	1	Hypothetical independent absolute BR detection; where ratio exists assume distinct measurement, no shared experimental errors modeled	0
+BRBsd0d0b	obs__BR_Bsd0d0b	relative	0.3	1e-09	1	Hypothetical independent absolute BR detection; where ratio exists assume distinct measurement, no shared experimental errors modeled	0
+BRBsdpdm	obs__BR_Bsdpdm	relative	0.3	1e-09	1	Hypothetical independent absolute BR detection; where ratio exists assume distinct measurement, no shared experimental errors modeled	0
+BRBsdpdsm	obs__BR_Bsdpdsm	relative	0.3	1e-09	1	Hypothetical independent absolute BR detection; where ratio exists assume distinct measurement, no shared experimental errors modeled	0
+BRBsjpsip0	obs__BR_Bsjpsip0	relative	0.3	1e-08	1	Replace current upper-limit proxy by hypothetical detection (not additive)	0
+CBdjpsieta	obs__C_Bdjpsieta	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+SBdjpsieta	obs__S_Bdjpsieta	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+CBdjpsietap	obs__C_Bdjpsietap	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+SBdjpsietap	obs__S_Bdjpsietap	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+CBsjpsieta	obs__C_Bsjpsieta	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+SBsjpsieta	obs__S_Bsjpsieta	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+CBsjpsietap	obs__C_Bsjpsietap	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+SBsjpsietap	obs__S_Bsjpsietap	absolute	0.1	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+CBsjpsip0	obs__C_Bsjpsip0	absolute	0.2	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+SBsjpsip0	obs__S_Bsjpsip0	absolute	0.2	0.0	1	Self-conjugate final state; review sign convention and feasibility	0
+CBdd0d0b	obs__C_Bdd0d0b	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+SBdd0d0b	obs__S_Bdd0d0b	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+CBddspdsm	obs__C_Bddspdsm	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+SBddspdsm	obs__S_Bddspdsm	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+CBsd0d0b	obs__C_Bsd0d0b	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+SBsd0d0b	obs__S_Bsd0d0b	absolute	0.2	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+CBsdpdm	obs__C_Bsdpdm	absolute	0.1	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+SBsdpdm	obs__S_Bsdpdm	absolute	0.1	0.0	1	Hypothetical time-dependent CP measurement in self-conjugate DD final state; use existing model sign convention; feasibility not established	0
+ACPBpjpsipp	obs__ACP_Bpjpsipp	absolute	0.02	0.0	1	Independent direct CP measurement; deltaA already measured	0
+f_0_Bdjpsiphi	obs__f_0_Bdjpsiphi	absolute	0.1	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bdjpsiphi	obs__f_perp_Bdjpsiphi	absolute	0.1	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bdjpsiphi	obs__delta_paral_Bdjpsiphi	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bdjpsiphi	obs__delta_perp_Bdjpsiphi	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+f_0_Bdjpsiom	obs__f_0_Bdjpsiom	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bdjpsiom	obs__f_perp_Bdjpsiom	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bdjpsiom	obs__delta_paral_Bdjpsiom	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bdjpsiom	obs__delta_perp_Bdjpsiom	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+f_0_Bsjpsiom	obs__f_0_Bsjpsiom	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bsjpsiom	obs__f_perp_Bsjpsiom	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bsjpsiom	obs__delta_paral_Bsjpsiom	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bsjpsiom	obs__delta_perp_Bsjpsiom	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+f_0_Bsjpsirho0	obs__f_0_Bsjpsirho0	absolute	0.1	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bsjpsirho0	obs__f_perp_Bsjpsirho0	absolute	0.1	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bsjpsirho0	obs__delta_paral_Bsjpsirho0	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bsjpsirho0	obs__delta_perp_Bsjpsirho0	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+f_0_Bpjpsirhop	obs__f_0_Bpjpsirhop	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bpjpsirhop	obs__f_perp_Bpjpsirhop	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bpjpsirhop	obs__delta_paral_Bpjpsirhop	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bpjpsirhop	obs__delta_perp_Bpjpsirhop	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+f_0_Bdjpsirho0	obs__f_0_Bdjpsirho0	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+f_perp_Bdjpsirho0	obs__f_perp_Bdjpsirho0	absolute	0.04	0.0	1	Two independent polarization coordinates; third fraction derived	0
+delta_paral_Bdjpsirho0	obs__delta_paral_Bdjpsirho0	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+delta_perp_Bdjpsirho0	obs__delta_perp_Bdjpsirho0	absolute	0.2	0.0	0	Strong phase in rad; review angular ambiguity	1
+ACP_Bpjpsikstp_0	obs__ACP_Bpjpsikstp_0	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+ACP_Bpjpsikstp_paral	obs__ACP_Bpjpsikstp_paral	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+ACP_Bpjpsikstp_perp	obs__ACP_Bpjpsikstp_perp	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+ACP_Bpjpsirhop_0	obs__ACP_Bpjpsirhop_0	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+ACP_Bpjpsirhop_paral	obs__ACP_Bpjpsirhop_paral	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+ACP_Bpjpsirhop_perp	obs__ACP_Bpjpsirhop_perp	absolute	0.05	0.0	0	Polarized direct CP: review joint covariance with integrated ACP	0
+C_Bdjpsiom_0	obs__C_Bdjpsiom_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiom_0	obs__S_Bdjpsiom_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsiom_paral	obs__C_Bdjpsiom_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiom_paral	obs__S_Bdjpsiom_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsiom_perp	obs__C_Bdjpsiom_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiom_perp	obs__S_Bdjpsiom_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsiphi_0	obs__C_Bdjpsiphi_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiphi_0	obs__S_Bdjpsiphi_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsiphi_paral	obs__C_Bdjpsiphi_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiphi_paral	obs__S_Bdjpsiphi_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsiphi_perp	obs__C_Bdjpsiphi_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsiphi_perp	obs__S_Bdjpsiphi_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiom_0	obs__C_Bsjpsiom_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiom_0	obs__S_Bsjpsiom_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiom_paral	obs__C_Bsjpsiom_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiom_paral	obs__S_Bsjpsiom_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiom_perp	obs__C_Bsjpsiom_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiom_perp	obs__S_Bsjpsiom_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsirho0_0	obs__C_Bsjpsirho0_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsirho0_0	obs__S_Bsjpsirho0_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsirho0_paral	obs__C_Bsjpsirho0_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsirho0_paral	obs__S_Bsjpsirho0_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsirho0_perp	obs__C_Bsjpsirho0_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsirho0_perp	obs__S_Bsjpsirho0_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsikst0_0	obs__C_Bdjpsikst0_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsikst0_0	obs__S_Bdjpsikst0_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsikst0_paral	obs__C_Bdjpsikst0_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsikst0_paral	obs__S_Bdjpsikst0_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bdjpsikst0_perp	obs__C_Bdjpsikst0_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bdjpsikst0_perp	obs__S_Bdjpsikst0_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiphi_0	obs__C_Bsjpsiphi_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiphi_0	obs__S_Bsjpsiphi_0	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiphi_paral	obs__C_Bsjpsiphi_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiphi_paral	obs__S_Bsjpsiphi_paral	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+C_Bsjpsiphi_perp	obs__C_Bsjpsiphi_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+S_Bsjpsiphi_perp	obs__S_Bsjpsiphi_perp	absolute	0.1	0.0	0	REVIEW ONLY: transversity CP signs and redundancy with phi/lambda or integrated C/S	0
+delta_paral_Bpjpsikstp	obs__delta_paral_Bpjpsikstp	absolute	0.2	0.0	1	Missing charged K* strong phase; angular feasibility to review	1
+delta_perp_Bpjpsikstp	obs__delta_perp_Bpjpsikstp	absolute	0.2	0.0	1	Missing charged K* strong phase; angular feasibility to review	1

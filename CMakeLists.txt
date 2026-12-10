@@ -246,3 +246,18 @@ if(GOLDENMODES_BUILD_TESTS)
 
     endif()
 endif()
+
+# Standalone read-only posterior evaluator for forecast development.
+add_executable(forecastReplay forecastReplay.cpp LikelihoodWeights.cpp goldenmodesB_indSU3.cpp
+    CKM.cpp ModelParameter.cpp CorrelatedGaussianObservables.cpp CorrelatedGaussianParameters.cpp PDGAverage.cpp)
+get_target_property(_forecast_libs mainGM LINK_LIBRARIES)
+target_link_libraries(forecastReplay PRIVATE ${_forecast_libs})
+target_compile_options(forecastReplay PRIVATE ${BAT_CFLAGS_LIST})
+get_target_property(_forecast_options mainGM LINK_OPTIONS)
+if(_forecast_options)
+    target_link_options(forecastReplay PRIVATE ${_forecast_options})
+endif()
+if(BAT_RUNTIME_LIBRARY_DIR)
+    set_property(TARGET forecastReplay APPEND PROPERTY BUILD_RPATH "${BAT_RUNTIME_LIBRARY_DIR}")
+endif()
+add_executable(forecastBuild forecastBuild.cpp)
