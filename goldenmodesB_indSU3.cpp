@@ -221,28 +221,20 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
         // Correlated Measurements
 
-        // Bdjpsik0s : C and S observables from CMS-PAS-BPH-26-005
-        // The PAS gives a single correlation per mode without separating components;
-        // retain the fit-correlation interpretation and take systematics as diagonal.
-        CorrData.push_back(dato(0.013, 0.011, 0.006)); // C observable
+        // Bdjpsik0s : C and S observables from CMS https://arxiv.org/abs/2612.15107
+        CorrData.push_back(dato(0.011, 0.011, 0.006)); // C observable
         names.push_back("CBdjpsik0s");
-        CorrData.push_back(dato(0.710, 0.013, 0.009)); // S observable
+        CorrData.push_back(dato(0.711, 0.013, 0.009)); // S observable
         names.push_back("SBdjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.27; // Correlation between C and S
-        CorrStat(1, 0) = 0.27; // Symmetric part (same as Corr(0, 1))
-
-        // Populate the correlation matrix
-        CorrSyst(0, 0) = 1.; //
-        CorrSyst(1, 1) = 1.;
-        CorrSyst(0, 1) = 0.; // Correlation between C and S
-        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = 0.25; // Correlation between C and S
+        CorrStat(1, 0) = 0.25; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
@@ -260,7 +252,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(1, 0) = 0.41; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_LHCb2023", names));
         CorrData.clear();
         names.clear();
@@ -277,14 +269,8 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(0, 1) = -0.09; // Correlation between C and S
         CorrStat(1, 0) = -0.09; // Symmetric part (same as Corr(0, 1))
 
-        // Populate the correlation matrix
-        CorrSyst(0, 0) = 1.; //
-        CorrSyst(1, 1) = 1.;
-        CorrSyst(0, 1) = 0.; // Correlation between C and S
-        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
-
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_BelleII2024", names));
         CorrData.clear();
         names.clear();
@@ -501,7 +487,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         // ACP measurments
 
         // Bsjpsik0s : C and S observables from LHCb:2015brj
-	CorrData.push_back(dato(-0.08, 0.40, 0.08)); // LHCb:2015brj
+	    CorrData.push_back(dato(-0.08, 0.40, 0.08)); // LHCb:2015brj
         names.push_back("SBsjpsik0s");
         CorrData.push_back(dato(-0.28, 0.41, 0.08)); // LHCb:2015brj
         names.push_back("CBsjpsik0s");
@@ -518,20 +504,20 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrData.clear();
         names.clear();
 
-        // Bsjpsik0s : C and S observables from CMS-PAS-BPH-26-005
-        CorrData.push_back(dato(-0.18, 0.23, 0.01)); // C observable (CMS-PAS-BPH-26-005, Sec. 9)
+        // Bsjpsik0s : C and S observables from CMS https://arxiv.org/abs/2612.15107
+        CorrData.push_back(dato(-0.16, 0.21, 0.01)); // C observable
         names.push_back("CBsjpsik0s");
-        CorrData.push_back(dato(0., 0.19)); // S observable
+        CorrData.push_back(dato(-0.06, 0.19, 0.01)); // S observable
         names.push_back("SBsjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.03; // Correlation between C and S
-        CorrStat(1, 0) = 0.03; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = 0.04; // Correlation between C and S
+        CorrStat(1, 0) = 0.04; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bsjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
