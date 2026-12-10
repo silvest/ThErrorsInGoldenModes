@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
+#include <iomanip>
+#include <limits>
 #include <TRandom3.h>
 #include <cmath>
 #include <TMatrixD.h>
@@ -123,7 +125,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
     if (!BJPSIP)
         GetParameter("myphid").SetPrior(make_shared<BCGaussianPrior>(0.700, 0.015)); // in rad
-    if (!BJPSIV)
+    if (!BJPSIV && !BDDb)
         GetParameter("myphis").SetPrior(make_shared<BCGaussianPrior>(-0.037, 0.006)); // in rad
         // Enable histogramming only on rank 0; workers only evaluate LogLikelihood.
     if (mpi_rank == 0)
@@ -221,20 +223,28 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
         // Correlated Measurements
 
-        // Bdjpsik0s : C and S observables from CMS https://arxiv.org/abs/2612.15107
-        CorrData.push_back(dato(0.011, 0.011, 0.006)); // C observable
+        // Bdjpsik0s : C and S observables from CMS-PAS-BPH-26-005
+        // The PAS gives a single correlation per mode without separating components;
+        // retain the fit-correlation interpretation and take systematics as diagonal.
+        CorrData.push_back(dato(0.013, 0.011, 0.006)); // C observable
         names.push_back("CBdjpsik0s");
-        CorrData.push_back(dato(0.711, 0.013, 0.009)); // S observable
+        CorrData.push_back(dato(0.710, 0.013, 0.009)); // S observable
         names.push_back("SBdjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.25; // Correlation between C and S
-        CorrStat(1, 0) = 0.25; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = 0.27; // Correlation between C and S
+        CorrStat(1, 0) = 0.27; // Symmetric part (same as Corr(0, 1))
+
+        // Populate the correlation matrix
+        CorrSyst(0, 0) = 1.; //
+        CorrSyst(1, 1) = 1.;
+        CorrSyst(0, 1) = 0.; // Correlation between C and S
+        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
@@ -252,7 +262,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(1, 0) = 0.41; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_LHCb2023", names));
         CorrData.clear();
         names.clear();
@@ -269,8 +279,14 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(0, 1) = -0.09; // Correlation between C and S
         CorrStat(1, 0) = -0.09; // Symmetric part (same as Corr(0, 1))
 
+        // Populate the correlation matrix
+        CorrSyst(0, 0) = 1.; //
+        CorrSyst(1, 1) = 1.;
+        CorrSyst(0, 1) = 0.; // Correlation between C and S
+        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
+
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", withDiagonalSystematics(CorrData, CorrStat)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_BelleII2024", names));
         CorrData.clear();
         names.clear();
@@ -487,7 +503,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         // ACP measurments
 
         // Bsjpsik0s : C and S observables from LHCb:2015brj
-	    CorrData.push_back(dato(-0.08, 0.40, 0.08)); // LHCb:2015brj
+	CorrData.push_back(dato(-0.08, 0.40, 0.08)); // LHCb:2015brj
         names.push_back("SBsjpsik0s");
         CorrData.push_back(dato(-0.28, 0.41, 0.08)); // LHCb:2015brj
         names.push_back("CBsjpsik0s");
@@ -504,20 +520,20 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrData.clear();
         names.clear();
 
-        // Bsjpsik0s : C and S observables from CMS https://arxiv.org/abs/2612.15107
-        CorrData.push_back(dato(-0.16, 0.21, 0.01)); // C observable
+        // Bsjpsik0s : C and S observables from CMS-PAS-BPH-26-005
+        CorrData.push_back(dato(-0.18, 0.23, 0.01)); // C observable (CMS-PAS-BPH-26-005, Sec. 9)
         names.push_back("CBsjpsik0s");
-        CorrData.push_back(dato(-0.06, 0.19, 0.01)); // S observable
+        CorrData.push_back(dato(0., 0.19)); // S observable
         names.push_back("SBsjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.04; // Correlation between C and S
-        CorrStat(1, 0) = 0.04; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = 0.03; // Correlation between C and S
+        CorrStat(1, 0) = 0.03; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bsjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
@@ -3769,7 +3785,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double observed = meas.at("ACP" + channel).getMean();
             double uncertainty = meas.at("ACP" + channel).getSigma();
             double diff = acp - observed;
-            ll_uncorr += likelihoodWeights.Gaussian("ACP" + channel, diff, uncertainty);
+            ll_uncorr += ForecastGaussian("ACP" + channel, diff, uncertainty);
         }
 
         if (meas.find("C" + channel) != meas.end())
@@ -3793,7 +3809,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double observed = meas.at("C" + channel).getMean();
             double uncertainty = meas.at("C" + channel).getSigma();
             double diff = c - observed;
-            ll_uncorr += likelihoodWeights.Gaussian("C" + channel, diff, uncertainty);
+            ll_uncorr += ForecastGaussian("C" + channel, diff, uncertainty);
         }
 
         if (meas.find("S" + channel) != meas.end())
@@ -3822,7 +3838,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double observed = meas.at("S" + channel).getMean();
             double uncertainty = meas.at("S" + channel).getSigma();
             double diff = s - observed;
-            ll_uncorr += likelihoodWeights.Gaussian("S" + channel, diff, uncertainty);
+            ll_uncorr += ForecastGaussian("S" + channel, diff, uncertainty);
         }
 
         // **Compute and store branching ratios if they exist in meas**
@@ -3865,7 +3881,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double observed = meas.at(br_measKey).getMean();
             double uncertainty = meas.at(br_measKey).getSigma();
             double diff = br_predicted - observed;
-            ll_uncorr += likelihoodWeights.Gaussian(br_measKey, diff, uncertainty);
+            ll_uncorr += ForecastGaussian(br_measKey, diff, uncertainty);
         }
 
         // **Compute polarization fractions and phases for vector meson channels**
@@ -3885,7 +3901,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                     double observed    = meas.at(frac_key).getMean();
                     double uncertainty = meas.at(frac_key).getSigma();
                     double diff = obs.at(frac_key) - observed;
-                    ll_uncorr += likelihoodWeights.Gaussian(frac_key, diff, uncertainty);
+                    ll_uncorr += ForecastGaussian(frac_key, diff, uncertainty);
                 }
             }
 
@@ -3897,7 +3913,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                 double uncertainty = meas.at(delta_paral_key).getSigma();
 		// double diff = obs.at("delta_paral_" + channel) - observed;
 		double diff = AngleDiff(obs.at("delta_paral_" + channel), observed);
-                ll_uncorr += likelihoodWeights.Gaussian(delta_paral_key, diff, uncertainty);
+                ll_uncorr += ForecastGaussian(delta_paral_key, diff, uncertainty, true);
             }
             string delta_perp_key = "delta_perp_" + channel;
             if (meas.find(delta_perp_key) != meas.end())
@@ -3906,7 +3922,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                 double uncertainty = meas.at(delta_perp_key).getSigma();
 		// double diff = obs.at("delta_perp_" + channel) - observed;
 		double diff = AngleDiff(obs.at("delta_perp_" + channel), observed);
-                ll_uncorr += likelihoodWeights.Gaussian(delta_perp_key, diff, uncertainty);
+                ll_uncorr += ForecastGaussian(delta_perp_key, diff, uncertainty, true);
             }
         }
     }
@@ -4037,7 +4053,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                 double observed = meas.at(ratioKey).getMean();
                 double uncertainty = meas.at(ratioKey).getSigma();
                 double diff = R_predicted - observed;
-                ll_uncorr += likelihoodWeights.Gaussian(ratioKey, diff, uncertainty);
+                ll_uncorr += ForecastGaussian(ratioKey, diff, uncertainty);
             }
         }
         else
@@ -4102,7 +4118,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             double observed = meas.at(deltaAKey).getMean();
             double uncertainty = meas.at(deltaAKey).getSigma();
             double diff = deltaA_predicted - observed;
-            ll_uncorr += likelihoodWeights.Gaussian(deltaAKey, diff, uncertainty);
+            ll_uncorr += ForecastGaussian(deltaAKey, diff, uncertainty);
         }
     }
 
@@ -4155,7 +4171,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                     double uncertainty = meas.at(pd.key).getSigma();
 		    // double diff = pd.value - observed;
 		    double diff = AngleDiff(pd.value, observed);
-                    ll_uncorr += likelihoodWeights.Gaussian(pd.key, diff, uncertainty);
+                    ll_uncorr += ForecastGaussian(pd.key, diff, uncertainty, true);
                 }
             }
 
@@ -4175,7 +4191,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                         double observed    = meas.at(ar.key).getMean();
                         double uncertainty = meas.at(ar.key).getSigma();
                         double diff = ar.value - observed;
-                        ll_uncorr += likelihoodWeights.Gaussian(ar.key, diff, uncertainty);
+                        ll_uncorr += ForecastGaussian(ar.key, diff, uncertainty);
                     }
                 }
             }
@@ -4232,7 +4248,7 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
                     double observed    = meas.at(ap.key).getMean();
                     double uncertainty = meas.at(ap.key).getSigma();
                     double diff = ap.value - observed;
-                    ll_uncorr += likelihoodWeights.Gaussian(ap.key, diff, uncertainty);
+                    ll_uncorr += ForecastGaussian(ap.key, diff, uncertainty);
                 }
             }
         }
@@ -4725,9 +4741,15 @@ double goldenmodesB_indSU3::Calculate_CorrelatedObservables(map<string, pair<TCo
         for (size_t i = 0; i < corrObs.getNObs(); ++i)
         {
             const string &obs_name = obs_names[i];
+            if ((forecastAudit || futureEnabled) && obs.find(obs_name) == obs.end())
+                throw std::runtime_error("Missing correlated prediction: " + obs_name);
             res(i) = obs[obs_name];
         }
-
+        if (forecastAudit || futureEnabled) {
+            ++forecastCounts["corr:" + key];
+            for (size_t i = 0; i < obs_names.size(); ++i)
+                RecordForecastPrediction(obs_names[i], res(i), corrObs.isAngle(i));
+        }
         ll_corr += CorrelatedWeight(key, corrObs, res, obs_names);
     }
 
@@ -4742,6 +4764,7 @@ double goldenmodesB_indSU3::LogLikelihood(const vector<double> &parameters)
 {
 
     obs.clear();     // Clear obs map for each iteration
+    if (forecastAudit || futureEnabled) { forecastPredictions.clear(); forecastAngles.clear(); forecastCounts.clear(); }
     double ll = 0.0; // Log-likelihood accumulator
 
     if (parameters.empty())
@@ -4933,9 +4956,42 @@ double goldenmodesB_indSU3::LogLikelihood(const vector<double> &parameters)
         }
     }
 
+    // Forecast-only transversity CP coordinates for Bs -> J/psi phi.
+    // Use the existing CP-eigenvalue-stripped phase convention, not asin(S).
+    // No contribution to the current experimental likelihood is added.
+    if ((forecastAudit || futureEnabled) && flagBJPSIV) {
+        const string ch = "Bsjpsiphi";
+        const auto evaluate = [&](const string& pol) {
+            const auto& a = amplitude_map.at(ch + "_" + pol);
+            return CalculatePhiAndLambda(a.first, a.second, ch);
+        };
+        const auto longitudinal = evaluate("0");
+        const auto parallel = evaluate("paral");
+        const auto perpendicular = evaluate("perp");
+        for (const auto& pol : vector<string>{"0", "paral", "perp"}) {
+            const auto& v = pol == "0" ? longitudinal : (pol == "paral" ? parallel : perpendicular);
+            obs["phis_" + pol + "_" + ch] = get<0>(v);
+            obs["lambda_" + pol + "_" + ch] = get<1>(v);
+            obs["Deltaphis_" + pol + "_" + ch] = get<2>(v);
+        }
+        const double l0 = get<1>(longitudinal);
+        obs["phis_diff_paral_" + ch] = WrapAngle(get<0>(parallel) - get<0>(longitudinal));
+        obs["phis_diff_perp_" + ch] = WrapAngle(get<0>(perpendicular) - get<0>(longitudinal));
+        obs["lambda_ratio_paral_" + ch] = l0 > 0. ? get<1>(parallel) / l0 : std::numeric_limits<double>::quiet_NaN();
+        obs["lambda_ratio_perp_" + ch] = l0 > 0. ? get<1>(perpendicular) / l0 : std::numeric_limits<double>::quiet_NaN();
+    }
+
     // Add contributions from uncorrelated and correlated observables
-    ll += Calculate_UncorrelatedObservables(amplitude_map);
-    ll += Calculate_CorrelatedObservables(amplitude_map);
+    const double oldUncorrelated = Calculate_UncorrelatedObservables(amplitude_map);
+    const double oldCorrelated = Calculate_CorrelatedObservables(amplitude_map);
+    if (futureEnabled) {
+        lastExperimentalLL = EvaluateFutureExperimental();
+        ll += lastExperimentalLL;
+    } else {
+        lastExperimentalLL = oldUncorrelated + oldCorrelated;
+        ll += oldUncorrelated;
+        ll += oldCorrelated;
+    }
 
 
     // SU(3) breaking penalty
@@ -5198,4 +5254,116 @@ void goldenmodesB_indSU3::ClassifyPTDiagnosticRegions(const std::vector<double>&
                                                     std::vector<unsigned>& labels) const
 {
     GoldenModesPT::classify(ptRegionIndices, parameters, labels);
+}
+
+// Read-only forecast audit: do not change the current likelihood.
+void goldenmodesB_indSU3::RecordForecastPrediction(const string& name, double prediction, bool angle)
+{
+    if (!std::isfinite(prediction)) throw std::runtime_error("Nonfinite prediction: " + name);
+    auto flag = forecastAngles.emplace(name, angle);
+    if (!flag.second && flag.first->second != angle)
+        throw std::runtime_error("Conflicting angle flags: " + name);
+    auto inserted = forecastPredictions.emplace(name, prediction);
+    if (!inserted.second) {
+        double diff = prediction - inserted.first->second;
+        if (angle)
+            diff = std::remainder(diff, 2.*M_PI);
+        double scale = std::max({1.e-12, std::abs(prediction), std::abs(inserted.first->second)});
+        if (std::abs(diff) > 1.e-9*scale + 1.e-14)
+            throw std::runtime_error("Same observable has inconsistent predictions: " + name);
+    }
+}
+
+double goldenmodesB_indSU3::ForecastGaussian(const string& name, double residual, double sigma, bool angle)
+{
+    if (forecastAudit || futureEnabled) {
+        auto d = meas.at(name);
+        ++forecastCounts["uncorr:" + name];
+        RecordForecastPrediction(name, d.getMean() + residual, angle);
+    }
+    return likelihoodWeights.Gaussian(name, residual, sigma);
+}
+
+void goldenmodesB_indSU3::ExportForecastAudit(const string& prefix) const
+{
+    if (!forecastAudit || forecastCounts.empty()) throw std::runtime_error("Evaluate a sample with audit enabled first");
+    std::ofstream m(prefix+"_measurements.tsv"), p(prefix+"_precision.tsv"), u(prefix+"_unused.tsv");
+    if (!m || !p || !u) throw std::runtime_error("Cannot open audit output");
+    m << std::setprecision(17) << "block\tobservable\tcentral\tmultiplicity\tangle\n";
+    p << std::setprecision(17) << "block\trow\tcol\tprecision\n";
+    u << "block\treason\n";
+    for (const auto& kv : meas) {
+        auto block = "uncorr:"+kv.first;
+        auto cnt = forecastCounts.find(block);
+        if (cnt==forecastCounts.end()) { u << block << "\tnot evaluated\n"; continue; }
+        auto d=kv.second;
+        const double sig=d.getSigma();
+        if (!(sig>0.) || !std::isfinite(sig)) throw std::runtime_error("Invalid sigma: "+kv.first);
+        m << block << '\t' << kv.first << '\t' << d.getMean() << '\t' << cnt->second << '\t' << forecastAngles.at(kv.first) << '\n';
+        p << block << '\t' << kv.first << '\t' << kv.first << '\t' << 1./(sig*sig) << '\n';
+    }
+    for (const auto& kv : corrmeas) {
+        auto block="corr:"+kv.first;
+        auto cnt=forecastCounts.find(block);
+        if (cnt==forecastCounts.end()) { u << block << "\tnot evaluated\n"; continue; }
+        const auto& names=corrmeas_channels.at(kv.first);
+        const auto& means=kv.second.getObs();
+        const auto& precision=kv.second.getCov(); // inverse covariance!
+        for (size_t i=0;i<names.size();++i) {
+            m << block << '\t' << names[i] << '\t' << means(i) << '\t' << cnt->second << '\t' << kv.second.isAngle(i) << '\n';
+            for (size_t j=0;j<names.size();++j)
+                p << block << '\t' << names[i] << '\t' << names[j] << '\t' << precision(i,j) << '\n';
+        }
+    }
+}
+
+// Future dataset: standardized residuals and inverse correlation matrix.
+// The old evaluators populate predictions, but their log weights are not added.
+void goldenmodesB_indSU3::LoadFutureLikelihood(const string& path)
+{
+    std::ifstream f(path);
+    size_t n=0;
+    if (!(f>>n) || n==0 || n>1000) throw std::runtime_error("Invalid future dataset: "+path);
+    vector<FutureCoordinate> coords;
+    std::unordered_set<string> keys;
+    for (size_t i=0;i<n;++i) {
+        FutureCoordinate c; int angle=-1;
+        if (!(f>>c.key>>c.center>>c.sigma>>angle) || !std::isfinite(c.center) ||
+            !std::isfinite(c.sigma) || c.sigma<=0 || (angle!=0 && angle!=1) ||
+            (c.key.rfind("obs__",0)!=0 && c.key.rfind("pred__",0)!=0) || !keys.insert(c.key).second)
+            throw std::runtime_error("Invalid future coordinate: "+c.key);
+        c.angle=angle; coords.push_back(c);
+    }
+    TMatrixDSym P(n); vector<FuturePrecisionTerm> terms;
+    for (size_t i=0;i<n;++i) for (size_t j=0;j<n;++j) {
+        double x;
+        if (!(f>>x) || !std::isfinite(x)) throw std::runtime_error("Invalid future precision");
+        P(i,j)=x; if (x!=0.) terms.push_back({i,j,x});
+    }
+    string extra; if(f>>extra) throw std::runtime_error("Unexpected trailing future data");
+    for (size_t i=0;i<n;++i) for(size_t j=0;j<i;++j)
+        if (std::abs(P(i,j)-P(j,i))>1.e-10*std::max({1.,std::abs(P(i,j)),std::abs(P(j,i))}))
+            throw std::runtime_error("Future precision not symmetric");
+    TDecompChol chol(P); if(!chol.Decompose()) throw std::runtime_error("Future precision not positive definite");
+    futureCoordinates=std::move(coords); futurePrecision=std::move(terms); futureEnabled=true;
+}
+
+double goldenmodesB_indSU3::EvaluateFutureExperimental() const
+{
+    vector<double> z; z.reserve(futureCoordinates.size());
+    for (const auto& c:futureCoordinates) {
+        const bool pred=c.key.rfind("pred__",0)==0;
+        const auto& m=pred?forecastPredictions:obs;
+        const string name=c.key.substr(pred?6:5);
+        auto it=m.find(name);
+        if(it==m.end() || !std::isfinite(it->second)) throw std::runtime_error("Missing future prediction: "+c.key);
+        if (pred && forecastAngles.at(name) != c.angle)
+            throw std::runtime_error("Future angle flag disagrees with audited measurement: " + c.key);
+        double d=it->second-c.center;
+        if(c.angle) d=std::remainder(d,2.*M_PI);
+        z.push_back(d/c.sigma);
+    }
+    double chi2=0.; for(const auto& term:futurePrecision) chi2+=term.value*z[term.i]*z[term.j];
+    if (!std::isfinite(chi2)) throw std::runtime_error("Nonfinite future chi2");
+    return -.5*chi2;
 }

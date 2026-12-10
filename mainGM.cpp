@@ -150,6 +150,7 @@ int main(int argc, char* argv[]) {
     bool flagSmallEA1P = false;
     bool flagPositiveG1tD = false;
     bool flagPositiveA1D = false;
+    string futureFile;
     string su3_weight = "abs"; // default SU(3) weight mode for indSU3
 
     double dsu3_limit = 0.2;
@@ -304,6 +305,8 @@ int main(int argc, char* argv[]) {
             flagIndSU3 = true;
         } else if (strcmp(argv[i], "--su3_sigma") == 0 && i + 1 < argc) {
             su3_sigma = atof(argv[++i]);
+        } else if (strcmp(argv[i], "--forecast-file") == 0 && i + 1 < argc) {
+            futureFile = argv[++i];
         } else if (strcmp(argv[i], "--su3_weight") == 0 && i + 1 < argc) {
             su3_weight = argv[++i];
         } else if (strcmp(argv[i], "--gaussianCKM") == 0) {
@@ -372,6 +375,7 @@ int main(int argc, char* argv[]) {
                   "  --pt-swap-interval <value>     Sweeps between exchanges (default: 10)\n"
                   "                                With PT, --nChains counts independent ladders\n"
                   "  --Univariate                   Enable univariate mode\n"                  "  --indSU3                        Use goldenmodesB_indSU3 (independent SU(3) breaking)\n"
+                  "  --forecast-file <path>         Replace experimental likelihood with supplied future dataset (indSU3 full PVD)\n"
                   "  --su3_weight <value>            SU(3) weight for indSU3 mode (default: \"abs\")\n"
                   "  --su3_sigma <value>             SU(3) sigma for indSU3 mode (default: free BAT parameter)\n"
                   "  --gaussianCKM                   Use Gaussian priors on CKM parameters (indSU3 mode only)\n"
@@ -407,6 +411,9 @@ int main(int argc, char* argv[]) {
     }
     if (diagnosticOptions && temperatures.empty()) {
         cerr << "PT diagnostic options require --pt-temperatures" << endl; return 1;
+    }
+    if (!futureFile.empty() && (!flagIndSU3 || !flagBJPSIP || !flagBJPSIV || !flagBDDb || flagMinimal || writeMCMCWeights)) {
+        cerr << "--forecast-file requires full indSU3 PVD and no --write-mcmc-weights" << endl; return 1;
     }
     if (ptFullPriors && (!flagIndSU3 || temperatures.empty())) {
         cerr << "--pt-full-priors requires --indSU3 and --pt-temperatures" << endl;
@@ -463,6 +470,12 @@ int main(int argc, char* argv[]) {
         if (flagIndSU3) {
             goldenmodesB_indSU3 model(ewp_limit, flagBJPSIP, flagBJPSIV, flagBDDb, su3_sigma, flagGaussianCKM, flagPositiveG2tP, flagPositiveEA1P, flagPositiveImEA2tP, flagSmallE2tP, flagMinimal, flagPositiveE2tV, flagPositiveG2tV, flagSmallEA1P, flagPositiveG1tD, flagPositiveA1D, ptFullPriors);
             model.SetSU3Weight(su3_weight);
+            if (!futureFile.empty()) {
+                if (writeMCMCWeights || !flagBJPSIP || !flagBJPSIV || !flagBDDb || flagMinimal)
+                    throw std::runtime_error("Future dataset requires full PVD, no --write-mcmc-weights");
+                model.LoadFutureLikelihood(futureFile);
+                if (mpi_rank==0) cout << "Using future experimental likelihood: " << futureFile << endl;
+            }
             if (mpi_rank != 0) {
                 workerLoop(model);
             } else {

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <unordered_set>
 #include <cmath>
+#include <stdexcept>
 
 #include "histo.h"
 #include "dato.h"
@@ -157,7 +158,30 @@ public:
     void SaveHistograms(const string &filename);
     void PrintObservablePulls(const string &filename);
 
+    // Opt-in, read-only replay audit. The production likelihood is unchanged.
+    void LoadFutureLikelihood(const string& path);
+    void SetFutureEnabled(bool v) { if (v && futureCoordinates.empty()) throw std::runtime_error("No future dataset loaded"); futureEnabled=v; }
+    double LastExperimentalLogLikelihood() const { return lastExperimentalLL; }
+    void EnableForecastAudit(bool enable = true) { forecastAudit = enable; }
+    const map<string,double>& ForecastPredictions() const { return forecastPredictions; }
+    const map<string,unsigned>& ForecastCounts() const { return forecastCounts; }
+    void ExportForecastAudit(const string& prefix) const;
+
+
 private:
+    bool futureEnabled = false;
+    double lastExperimentalLL = 0.;
+    struct FutureCoordinate { string key; double center, sigma; bool angle; };
+    struct FuturePrecisionTerm { size_t i,j; double value; };
+    vector<FutureCoordinate> futureCoordinates;
+    vector<FuturePrecisionTerm> futurePrecision;
+    double EvaluateFutureExperimental() const;
+    bool forecastAudit = false;
+    map<string,double> forecastPredictions;
+    map<string,bool> forecastAngles;
+    map<string,unsigned> forecastCounts;
+    void RecordForecastPrediction(const string& name, double prediction, bool angle);
+    double ForecastGaussian(const string& name, double residual, double sigma, bool angle=false);
     mutable std::vector<std::pair<unsigned, unsigned>> ptRegionIndices;
     TComplex lam_bs_c, lam_bs_u, lam_bd_c, lam_bd_u;
     TComplex lamst_bs_c, lamst_bs_u, lamst_bd_c, lamst_bd_u;
