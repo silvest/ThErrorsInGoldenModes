@@ -19,8 +19,10 @@ int main(int argc, char** argv) {
     int status=0;
     try {
         if (size!=1) throw std::runtime_error("Run forecastReplay with one MPI rank");
-        if (argc<3) throw std::runtime_error("Usage: forecastReplay COLD.root PREFIX [--sectors P|V|D|PVD] [--joint-state] [--stride N] [--max-per-chain N] [--ewp X] [--su3 X] [--su3-weight abs] [--corrected] [--check-future DATASET] [--allow-logl-mismatch]");
+        if (argc<3) throw std::runtime_error("Usage: forecastReplay COLD.root PREFIX [--sectors P|V|D|PVD] [--joint-state] [--stride N] [--max-per-chain N] [--ewp X] [--su3 X] [--su3-weight abs] [--cms-inputs published|pas] [--corrected] [--check-future DATASET] [--allow-logl-mismatch]");
         std::string input=argv[1], prefix=argv[2], weight="abs";
+        using CMSInputs = goldenmodesB_indSU3::CMSInputs;
+        CMSInputs cmsInputs = CMSInputs::Published;
         unsigned long long stride=1, maxPerChain=0;
         double ewp=.03, su3=.3; bool allow=false, joint=false; std::string futureFile, sectors="PVD";
         for(int i=3;i<argc;++i) {
@@ -36,10 +38,16 @@ int main(int argc, char** argv) {
             else if(key=="--ewp") ewp=std::stod(value);
             else if(key=="--su3") su3=std::stod(value);
             else if(key=="--su3-weight") weight=value;
+            else if(key=="--cms-inputs") {
+                if(value=="published") cmsInputs=CMSInputs::Published;
+                else if(value=="pas") cmsInputs=CMSInputs::PAS;
+                else throw std::runtime_error("--cms-inputs must be published or pas");
+            }
             else if(key=="--check-future") futureFile=value;
             else throw std::runtime_error("Unknown option "+key);
         }
-        if(!stride || !(su3>0) || ewp<0) throw std::runtime_error("Invalid settings");
+        if(!stride || !std::isfinite(su3) || su3<=0 || !std::isfinite(ewp) || ewp<0)
+            throw std::runtime_error("Invalid settings");
         if(sectors!="P" && sectors!="V" && sectors!="D" && sectors!="PVD")
             throw std::runtime_error("Invalid sectors");
         if((joint || !futureFile.empty()) && sectors!="PVD")
@@ -48,12 +56,13 @@ int main(int argc, char** argv) {
         const bool useP=sectors.find('P')!=std::string::npos;
         const bool useV=sectors.find('V')!=std::string::npos;
         const bool useD=sectors.find('D')!=std::string::npos;
-        goldenmodesB_indSU3 model(ewp,useP,useV,useD,su3,true,false,false,false,false,false,false,false,false,false,false,true);
+        goldenmodesB_indSU3 model(ewp,useP,useV,useD,su3,true,false,false,false,false,false,
+                                  false,false,false,false,false,true,cmsInputs,/*allocateHistograms=*/false);
         model.SetSU3Weight(weight); model.EnableForecastAudit();
         if(!futureFile.empty()) { model.LoadFutureLikelihood(futureFile); model.SetFutureEnabled(false); }
         std::unique_ptr<TFile> f;
         TTree* t=nullptr;
-        TLeaf *chain=nullptr,*iteration=nullptr,*phase=nullptr,*logl=nullptr,*logp=nullptr;
+        TLeaf *chain=nullptr,*iteration=nullptr,*phase=nullptr,*logl=nullptr,*logp=nullptr,*logPrior=nullptr;
         std::vector<TLeaf*> leaves;
         std::vector<double> pars(model.GetNParameters());
         if(joint) {
@@ -89,6 +98,7 @@ int main(int argc, char** argv) {
             };
             chain=leaf("Chain"); iteration=leaf("Iteration"); phase=leaf("Phase");
             logl=leaf("LogLikelihood"); logp=leaf("LogProbability");
+            if(t->GetBranch("LogPrior")) logPrior=leaf("LogPrior");
             for(unsigned i=0;i<pars.size();++i) leaves.push_back(leaf(model.GetParameter(i).GetSafeName()));
         }
         std::ofstream out(prefix+"_predictions.tsv");
@@ -97,7 +107,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> rawNames, predNames;
         std::map<string,unsigned> expectedCounts;
         std::map<unsigned,unsigned long long> seen, written;
-        unsigned long long total=0; double maxDiff=0.;
+        unsigned long long total=0; double maxDiff=0., maxPriorDiff=0.;
         for(Long64_t entry=0;entry<(joint?1:t->GetEntries());++entry) {
             unsigned c=0; double iter=0., probability=std::numeric_limits<double>::quiet_NaN();
             if(!joint) {
@@ -106,12 +116,31 @@ int main(int argc, char** argv) {
                 c=unsigned(chain->GetValue());
                 auto k=seen[c]++;
                 if(k%stride || (maxPerChain && written[c]>=maxPerChain)) continue;
-                for(unsigned j=0;j<pars.size();++j) pars[j]=leaves[j]->GetValue();
+                for(unsigned j=0;j<pars.size();++j) {
+                    pars[j]=leaves[j]->GetValue();
+                    const auto& p=model.GetParameter(j);
+                    if(!std::isfinite(pars[j]) || pars[j]<p.GetLowerLimit()-1.e-12 ||
+                       pars[j]>p.GetUpperLimit()+1.e-12 ||
+                       (p.Fixed() && std::abs(pars[j]-p.GetFixedValue())>1.e-12))
+                        throw std::runtime_error("Parameter outside replay prior at entry "+
+                                                 std::to_string(entry)+": "+p.GetName());
+                }
                 iter=iteration->GetValue(); probability=logp->GetValue();
             }
             double ll=model.LogLikelihood(pars), old=joint?std::numeric_limits<double>::quiet_NaN():logl->GetValue();
             if(!std::isfinite(ll)||(!joint&&!std::isfinite(old))) throw std::runtime_error("Nonfinite likelihood at entry "+std::to_string(entry));
             if(!joint) {
+                // BAT stores log posterior = log prior + log likelihood for cold samples.
+                // The old D-only phi_s constraint and the EWP widths only affect the prior.
+                const double storedPrior=logPrior ? logPrior->GetValue() : probability-old;
+                const double replayPrior=model.LogAPrioriProbability(pars);
+                const double priorDiff=std::abs(replayPrior-storedPrior);
+                if(!std::isfinite(storedPrior) || !std::isfinite(replayPrior) ||
+                   priorDiff>1.e-5+1.e-8*std::abs(storedPrior))
+                    throw std::runtime_error("Prior mismatch at entry "+std::to_string(entry)+
+                        ": replay="+std::to_string(replayPrior)+", stored="+std::to_string(storedPrior)+
+                        ". Check the chain's prior settings, including phi_s and --ewp.");
+                maxPriorDiff=std::max(maxPriorDiff,priorDiff);
                 double diff=std::abs(ll-old); maxDiff=std::max(maxDiff,diff);
                 if(diff>1.e-5+1.e-8*std::abs(old) && !allow)
                     throw std::runtime_error("Likelihood mismatch at entry "+std::to_string(entry)+": replay="+std::to_string(ll)+", stored="+std::to_string(old)+". Check model version/settings.");
@@ -151,6 +180,7 @@ int main(int argc, char** argv) {
         if(!out) throw std::runtime_error("Write failed");
         if(joint) std::cout<<"Joint synthetic reference state (no stored likelihood to compare)\n";
         std::cout<<"Replayed "<<total<<" samples; max |delta logL|="<<maxDiff<<"\n";
+        if(!joint) std::cout<<"max |delta logPrior|="<<maxPriorDiff<<"\n";
         for(auto kv:written) std::cout<<"Chain "<<kv.first<<": "<<kv.second<<"\n";
         if(allow) std::cout<<"WARNING: likelihood-match requirement disabled; diagnostic use only\n";
     } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; status=1; }

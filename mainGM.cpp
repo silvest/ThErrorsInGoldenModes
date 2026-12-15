@@ -305,8 +305,16 @@ int main(int argc, char* argv[]) {
             flagIndSU3 = true;
         } else if (strcmp(argv[i], "--su3_sigma") == 0 && i + 1 < argc) {
             su3_sigma = atof(argv[++i]);
-        } else if (strcmp(argv[i], "--forecast-file") == 0 && i + 1 < argc) {
+        } else if (strcmp(argv[i], "--forecast-file") == 0) {
+            if (!futureFile.empty()) {
+                cerr << "--forecast-file may only be specified once" << endl; return 1;
+            }
+            if (i + 1 >= argc || !*argv[i+1] || strncmp(argv[i+1], "--", 2) == 0) {
+                cerr << "--forecast-file requires a filename" << endl; return 1;
+            }
             futureFile = argv[++i];
+        } else if (strncmp(argv[i], "--forecast-file=", sizeof("--forecast-file=") - 1) == 0) {
+            cerr << "--forecast-file requires a filename as a separate argument" << endl; return 1;
         } else if (strcmp(argv[i], "--su3_weight") == 0 && i + 1 < argc) {
             su3_weight = argv[++i];
         } else if (strcmp(argv[i], "--gaussianCKM") == 0) {

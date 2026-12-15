@@ -385,6 +385,10 @@ Dataset make_dataset(const Combined &b, const Row &ref, const std::vector<Row> &
     if (futureB)
         for (const auto &r : candidates) {
             S name = canonical(r.at("observable")), col = r.at("column"), typ = r.at("error_type");
+            // Validate the actual prediction before checking the label against measured coordinates.
+            require((col.rfind("obs__", 0) == 0 && canonical(col.substr(5)) == name) ||
+                        (col.rfind("pred__", 0) == 0 && canonical(col.substr(6)) == name),
+                    "Candidate column " + col + " does not match observable " + name);
             double v = number(ref.at(col)), err = number(r.at("error")),
                    floor = number(r.at("floor"));
             require(!owners.count(name) && r.at("reason").find("REVIEW ONLY") == S::npos,
@@ -581,6 +585,8 @@ void self_test() {
     Row ref{{"pred__" + UL, "0.000002"},
             {"pred__CBdjpsik0s", "0.01"},
             {"pred__SBdjpsik0s", "0.7"},
+            {"obs__C_Bdjpsik0s", "0.01"},
+            {"obs__myphis", "-0.037"},
             {"obs__BR_Bsjpsip0", "0.000002"},
             {"obs__BR_Bsjpsiom", "0.00001"}};
     std::vector<Row> candidates{{{"observable", UL},
@@ -608,6 +614,18 @@ void self_test() {
     near(B.rows[3].sigma, 3e-6);
     near(A.corr[1][2], .01 / (.2 * .3));
     near(B.corr[1][2], A.corr[1][2]);
+    for (const S col : {"obs__C_Bdjpsik0s", "obs__myphis"}) {
+        auto candidate = candidates.back();
+        candidate["observable"] = "CBdjpsieta";
+        candidate["column"] = col;
+        candidate["error_type"] = "absolute";
+        try {
+            make_dataset(c, ref, {candidate}, 3, true);
+        } catch (const std::runtime_error &) {
+            continue;
+        }
+        throw std::runtime_error("Self-test accepted mislabeled candidate column " + col);
+    }
     bool rejected = false;
     try {
         inverse({{1., 2.}, {2., 1.}});
@@ -630,7 +648,7 @@ int main(int argc, char **argv) {
         if (argc == 1 || (argc == 2 && S(argv[1]) == "--help")) {
             std::cout << "forecastBuild --ponly P.root --vonly V.root --donly D.root --out DIR "
                          "--ewp 0.03 [--replay PATH --candidate-file PATH --stride 10 --factor 3 "
-                         "--su3 0.3 --scenario both --shared-centers sample]\nforecastBuild "
+                         "--su3 0.3 --cms-inputs published|pas --scenario both --shared-centers sample]\nforecastBuild "
                          "--compare OLD_DIR NEW_DIR\nforecastBuild --self-test\n";
             return argc == 1 ? 1 : 0;
         }
@@ -640,6 +658,7 @@ int main(int argc, char **argv) {
             {"--stride", "10"},
             {"--factor", "3"},
             {"--su3", "0.3"},
+            {"--cms-inputs", "published"},
             {"--scenario", "both"},
             {"--shared-centers", "sample"},
             {"--ponly", ""},
@@ -659,6 +678,8 @@ int main(int argc, char **argv) {
         double factor = number(opt.at("--factor")), su3 = number(opt.at("--su3")),
                ewp = number(opt.at("--ewp")), stride = number(opt.at("--stride"));
         S scenario = opt.at("--scenario"), center = opt.at("--shared-centers");
+        const S cms = opt.at("--cms-inputs");
+        require(cms == "published" || cms == "pas", "--cms-inputs must be published or pas");
         require(factor > 1 && su3 > 0 && ewp >= 0 && stride >= 1 && stride == std::floor(stride) &&
                     stride <= 1e12 && (scenario == "both" || scenario == "A" || scenario == "B") &&
                     (center == "sample" || center == "median"),
@@ -682,7 +703,8 @@ int main(int argc, char **argv) {
                 "Output directory already exists or could not be created");
         auto execute = [&](std::vector<S> args, const fs::path &log) {
             args.insert(args.begin(), replay.string());
-            args.insert(args.end(), {"--ewp", num(ewp), "--su3", num(su3), "--su3-weight", "abs"});
+            args.insert(args.end(), {"--ewp", num(ewp), "--su3", num(su3), "--su3-weight", "abs",
+                                     "--cms-inputs", cms});
             run(args, log);
         };
         std::map<S, Selected> selected;

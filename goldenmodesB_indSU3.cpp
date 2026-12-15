@@ -39,7 +39,13 @@ constexpr double bdKstarPerpendicularCenter = 2.94;
 } // namespace
 
 
-goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool BJPSIV, bool BDDb, double su3_sigma_in, bool gaussianCKM, bool positiveG2tP, bool positiveEA1P, bool positiveImEA2tP, bool smallE2tP, bool minimal, bool positiveE2tV, bool positiveG2tV, bool smallEA1P, bool positiveG1tD, bool positiveA1D, bool fullPriorRanges) : GoldenModesLikelihoodModel(), histos(obs)
+goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool BJPSIV, bool BDDb,
+                                         double su3_sigma_in, bool gaussianCKM, bool positiveG2tP,
+                                         bool positiveEA1P, bool positiveImEA2tP, bool smallE2tP,
+                                         bool minimal, bool positiveE2tV, bool positiveG2tV,
+                                         bool smallEA1P, bool positiveG1tD, bool positiveA1D,
+                                         bool fullPriorRanges, CMSInputs cmsInputs, bool allocateHistograms)
+    : GoldenModesLikelihoodModel(), histos(obs)
 {
     
     flagBJPSIP = BJPSIP;
@@ -59,7 +65,9 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
     flagMinimal = minimal;
     int mpi_rank = 0;
     MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-    TH1::SetDefaultBufferSize(1000000);
+    const bool fillHistograms = allocateHistograms && mpi_rank == 0;
+    if (fillHistograms)
+        TH1::SetDefaultBufferSize(1000000);
     ewp_limit = ewp_limit_in;
     ckm_gaussian_prior = gaussianCKM;
     if (su3_sigma_in > 0.) {
@@ -127,11 +135,9 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         GetParameter("myphid").SetPrior(make_shared<BCGaussianPrior>(0.700, 0.015)); // in rad
     if (!BJPSIV && !BDDb)
         GetParameter("myphis").SetPrior(make_shared<BCGaussianPrior>(-0.037, 0.006)); // in rad
-        // Enable histogramming only on rank 0; workers only evaluate LogLikelihood.
-    if (mpi_rank == 0)
-        SetFlagFillHistograms(true, true);
-    else
-        SetFlagFillHistograms(false, false);
+
+    // Workers and offline replay only evaluate the likelihood.
+    SetFlagFillHistograms(fillHistograms, fillHistograms);
 
     // Use lattice QCD result for theta_P
     GetParameter("theta_P").SetPrior(make_shared<BCGaussianPrior>(-15.4 / 180.0 * M_PI, 2.0 / 180.0 * M_PI)); // in rad from 2503.09895
@@ -223,28 +229,20 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
 
         // Correlated Measurements
 
-        // Bdjpsik0s : C and S observables from CMS-PAS-BPH-26-005
-        // The PAS gives a single correlation per mode without separating components;
-        // retain the fit-correlation interpretation and take systematics as diagonal.
-        CorrData.push_back(dato(0.013, 0.011, 0.006)); // C observable
+        // CMS arXiv:2612.15107, or CMS-PAS-BPH-26-005 for historical replay.
+        const bool usePAS = cmsInputs == CMSInputs::PAS;
+        CorrData.push_back(dato(usePAS ? 0.013 : 0.011, 0.011, 0.006)); // C observable
         names.push_back("CBdjpsik0s");
-        CorrData.push_back(dato(0.710, 0.013, 0.009)); // S observable
+        CorrData.push_back(dato(usePAS ? 0.710 : 0.711, 0.013, 0.009)); // S observable
         names.push_back("SBdjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.27; // Correlation between C and S
-        CorrStat(1, 0) = 0.27; // Symmetric part (same as Corr(0, 1))
-
-        // Populate the correlation matrix
-        CorrSyst(0, 0) = 1.; //
-        CorrSyst(1, 1) = 1.;
-        CorrSyst(0, 1) = 0.; // Correlation between C and S
-        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = CorrStat(1, 0) = usePAS ? 0.27 : 0.25;
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
@@ -262,7 +260,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(1, 0) = 0.41; // Symmetric part (same as Corr(0, 1))
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_LHCb2023", CorrelatedGaussianObservables(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_LHCb2023", names));
         CorrData.clear();
         names.clear();
@@ -279,14 +277,8 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrStat(0, 1) = -0.09; // Correlation between C and S
         CorrStat(1, 0) = -0.09; // Symmetric part (same as Corr(0, 1))
 
-        // Populate the correlation matrix
-        CorrSyst(0, 0) = 1.; //
-        CorrSyst(1, 1) = 1.;
-        CorrSyst(0, 1) = 0.; // Correlation between C and S
-        CorrSyst(1, 0) = 0.; // Symmetric part (same as Corr(0, 1))
-
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bdjpsik0s_BelleII2024", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bdjpsik0s_BelleII2024", names));
         CorrData.clear();
         names.clear();
@@ -520,20 +512,19 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
         CorrData.clear();
         names.clear();
 
-        // Bsjpsik0s : C and S observables from CMS-PAS-BPH-26-005
-        CorrData.push_back(dato(-0.18, 0.23, 0.01)); // C observable (CMS-PAS-BPH-26-005, Sec. 9)
+        // Bsjpsik0s uses the same CMS release as Bdjpsik0s.
+        CorrData.push_back(usePAS ? dato(-0.18, 0.23, 0.01) : dato(-0.16, 0.21, 0.01));
         names.push_back("CBsjpsik0s");
-        CorrData.push_back(dato(0., 0.19)); // S observable
+        CorrData.push_back(usePAS ? dato(0., 0.19) : dato(-0.06, 0.19, 0.01));
         names.push_back("SBsjpsik0s");
 
         // Populate the correlation matrix
         CorrStat(0, 0) = 1.;   // Variance for C
         CorrStat(1, 1) = 1.;   // Variance for S
-        CorrStat(0, 1) = 0.03; // Correlation between C and S
-        CorrStat(1, 0) = 0.03; // Symmetric part (same as Corr(0, 1))
+        CorrStat(0, 1) = CorrStat(1, 0) = usePAS ? 0.03 : 0.04;
 
         // Insert correlated data into corrmeas
-        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", CorrelatedGaussianObservables(CorrData, CorrStat, CorrSyst)));
+        corrmeas.insert(pair<string, CorrelatedGaussianObservables>("CS_Bsjpsik0s_CMS2026", withDiagonalSystematics(CorrData, CorrStat)));
         corrmeas_channels.insert(pair<string, vector<string>>("CS_Bsjpsik0s_CMS2026", names));
         CorrData.clear();
         names.clear();
@@ -1233,7 +1224,7 @@ goldenmodesB_indSU3::goldenmodesB_indSU3(double &ewp_limit_in, bool BJPSIP, bool
     }
     cout << "All meas inserted" << endl;
 
-    if (mpi_rank != 0) return; // workers skip histogram allocation
+    if (!fillHistograms) return;
 
     // Create histograms for all observables
 
