@@ -1,0 +1,93 @@
+{
+  "method": "joint reference of representative sector states, not marginal medians or a sampled PVD posterior",
+  "owners": {
+    "myphid": "P",
+    "myphis": "V",
+    "CKM_gamma": "P",
+    "theta_P": "P",
+    "CKM_Vud": "P",
+    "CKM_Vcb": "P",
+    "CKM_Vub": "P"
+  },
+  "shared_centers": "sample",
+  "input": {
+    "P": {
+      "path": "/home/chiaragiuliano/Desktop/ThErrorsInGoldenModesPT/POnly_pt_CKMFixedExceptGamma_4c_staged_150k_corrected_cold_chains.root",
+      "sha256": "ee47abcdd55e97df16b914ffdb24ee3f8a822327eb2ca5aeca5cbb4161ea195e",
+      "entry": 465883,
+      "chain": 3,
+      "iteration": 5474137,
+      "n_samples": 60000,
+      "n_per_chain": {
+        "0": 15000,
+        "1": 15000,
+        "2": 15000,
+        "3": 15000
+      },
+      "mean_standardized_distance2": 0.17737816584193133,
+      "log_likelihood_difference_max": 7.105427357601002e-15
+    },
+    "V": {
+      "path": "/home/chiaragiuliano/Desktop/ThErrorsInGoldenModesPT/VOnly_pt_CKMFixedExceptGamma_4c_staged_150k_anglefix_cold_chains.root",
+      "sha256": "63685b66958ae390b3748328c8dc16e8b1d070e5d89dd05bb2abbfe5abdafaa6",
+      "entry": 85883,
+      "chain": 3,
+      "iteration": 3048882,
+      "n_samples": 60000,
+      "n_per_chain": {
+        "0": 15000,
+        "1": 15000,
+        "2": 15000,
+        "3": 15000
+      },
+      "mean_standardized_distance2": 0.2960085391231208,
+      "log_likelihood_difference_max": 2.842170943040401e-14
+    },
+    "D": {
+      "path": "/home/chiaragiuliano/Desktop/ThErrorsInGoldenModesPT/DOnly_pt_CKMFixedExceptGamma_4c_staged_150k_anglefix_noPhiSPrior_cold_chains.root",
+      "sha256": "0089fcdd0694e1e8489fb5b92a094af51df3fe3aa5e696df85473e9d5b5119ff",
+      "entry": 199601,
+      "chain": 1,
+      "iteration": 2295446,
+      "n_samples": 60000,
+      "n_per_chain": {
+        "0": 15000,
+        "1": 15000,
+        "2": 15000,
+        "3": 15000
+      },
+      "mean_standardized_distance2": 0.12361101484032092,
+      "log_likelihood_difference_max": 1.4210854715202004e-14
+    }
+  },
+  "settings": {
+    "su3": 0.3,
+    "ewp": 0.03,
+    "factor": 3.0,
+    "stride": 10,
+    "su3_weight": "abs",
+    "CKM_fixed_except_gamma": true
+  },
+  "candidate_sha256": "cf3aaf49612708681dd6329fe3def4ce4ea2fd46857eac25c290e167c95e8cbe",
+  "replay_sha256": "871e8b6b2150a5e8ed141b78fd6380a7853df3bc0a9bb12ae4586027f1a1bf66",
+  "git_commit": null,
+  "source_sha256": {
+    "future.py": "42973a06b9f3601c5f72aa176ddf539eeaef8db02aee1ad9564adaef14171935",
+    "forecastReplay.cpp": "eb31bae010f9fcc7ef7490f2db629f754dc1c25f004a4d852b7c4dd1730f3735",
+    "goldenmodesB_indSU3.cpp": "6f2dc34540bcb4859a1071571c06a3648fc6d5ad2020c2ab45c84d89f63360d8",
+    "goldenmodesB_indSU3.h": "c44a4a1518cd3cb2c06e7ad8e7a9dfc163e83a87b9e466347435e2dd8f433355",
+    "forecast_tools.py": "bb5b63d83921a5caf874629413a483b754782488a4b6fa53b15e1ef116e0d7e8",
+    "forecast_stage2.py": "4b6972e99288490b9292e84c6362c6772ca7a1ee20fa7f3e6ae2e5ce93ce2911",
+    "verify_future.py": "daf4a7f82fee86991bcd478238af1fa6dd503cbeb942369179cbeea811da3d67",
+    "mainGM.cpp": "31a99f50a7ec51837896f8467db1ebc985a9c6ac53d9b2f89444309b1cdfb6d0"
+  },
+  "counts": {
+    "A": 90,
+    "B": 132
+  },
+  "datasets": {
+    "FutureA.dat": "47bb15b325a487e692f1a5fee7f6043f45ad3afc432e7998e9d3af625aa71f6d",
+    "FutureB.dat": "141536a3d3b1ddb34f7e7a15f8973960061412631a18c5351d1275be999e73ce"
+  },
+  "tests": "C++/NumPy closure and phase displacement passed; inspect sector convergence/center shifts before production"
+}

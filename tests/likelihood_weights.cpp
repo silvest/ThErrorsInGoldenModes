@@ -111,7 +111,10 @@ static void inspect(const std::string& prefix) {
         check(std::abs(single+.5*std::pow((x-1.)/1.5,2))<1.e-10,"single-observable weight is not at the current state");
         const double expected=-.5*(x*x-x*y+y*y)/.75;
         check(std::abs(block-expected)<1.e-10,"correlated block incorrect at current state");
-        check(std::abs(memberX+.5*x*(x-y)/.75)<1.e-10 && std::abs(memberY+.5*y*(y-x)/.75)<1.e-10,"correlated member contrast incorrect");
+        // Conditional means are rho times the other observable, variance is 1-rho^2.
+        check(std::abs(memberX+.5*std::pow(x-.5*y,2)/.75)<1.e-10 &&
+              std::abs(memberY+.5*std::pow(y-.5*x,2)/.75)<1.e-10,
+              "conditional member weight incorrect at current state");
         exchanged|=r>=2;
     }
     if(prefix=="weights_pt_")check(exchanged,"PT test did not exercise hot-to-cold transport");

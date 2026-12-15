@@ -246,3 +246,32 @@ if(GOLDENMODES_BUILD_TESTS)
 
     endif()
 endif()
+
+# Share the offline model with the small ROOT fixture generator used by the tests.
+add_library(forecastModel STATIC LikelihoodWeights.cpp goldenmodesB_indSU3.cpp
+    CKM.cpp ModelParameter.cpp CorrelatedGaussianObservables.cpp CorrelatedGaussianParameters.cpp PDGAverage.cpp)
+get_target_property(_forecast_libs mainGM LINK_LIBRARIES)
+target_link_libraries(forecastModel PUBLIC ${_forecast_libs})
+target_compile_options(forecastModel PUBLIC ${BAT_CFLAGS_LIST})
+get_target_property(_forecast_options mainGM LINK_OPTIONS)
+if(_forecast_options)
+    target_link_options(forecastModel INTERFACE ${_forecast_options})
+endif()
+add_executable(forecastReplay forecastReplay.cpp)
+target_link_libraries(forecastReplay PRIVATE forecastModel)
+if(BAT_RUNTIME_LIBRARY_DIR)
+    set_property(TARGET forecastReplay APPEND PROPERTY BUILD_RPATH "${BAT_RUNTIME_LIBRARY_DIR}")
+endif()
+add_executable(forecastBuild forecastBuild.cpp)
+
+if(GOLDENMODES_BUILD_TESTS)
+    add_test(NAME forecast_builder COMMAND forecastBuild --self-test)
+    if(Python3_Interpreter_FOUND)
+        add_executable(test_forecast_chains tests/forecast_chains.cpp)
+        target_link_libraries(test_forecast_chains PRIVATE forecastModel)
+        add_test(NAME forecast_cli COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/forecast_cli.py $<TARGET_FILE:mainGM>
+            $<TARGET_FILE:forecastBuild> $<TARGET_FILE:forecastReplay> $<TARGET_FILE:test_forecast_chains>)
+        set_tests_properties(forecast_cli PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
+    endif()
+endif()
