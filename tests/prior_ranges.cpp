@@ -19,13 +19,21 @@ static Ranges snapshotPriorRanges(bool full, bool positive, bool small) {
     double ewp = 0.1;
     goldenmodesB_indSU3 model(ewp, true, true, true, 0.3, true,
         positive, positive, positive, small, false, positive, positive,
-        small, positive, positive, full);
+        small, positive, positive, full, goldenmodesB_indSU3::CMSInputs::Published, false);
     Ranges result;
     for (unsigned i=0; i<model.GetNParameters(); ++i) {
         const auto& p=model.GetParameter(i);
         result[p.GetName()]={p.GetLowerLimit(),p.GetUpperLimit()};
     }
-    check(dynamic_cast<const BCGaussianPrior*>(model.GetParameter("CKM_Vud").GetPrior().get()), "CKM Gaussian prior changed");
+    const std::map<std::string,double> moduli = {
+        {"CKM_Vud",0.97432}, {"CKM_Vcb",0.04118}, {"CKM_Vub",0.00382}
+    };
+    for (const auto& entry : moduli) {
+        const auto& p = model.GetParameter(entry.first);
+        check(p.Fixed() && p.GetFixedValue()==entry.second, "fixed CKM modulus changed: "+entry.first);
+    }
+    const auto& gamma = model.GetParameter("CKM_gamma");
+    check(!gamma.Fixed() && dynamic_cast<const BCGaussianPrior*>(gamma.GetPrior().get()), "CKM gamma prior changed");
     check(dynamic_cast<const BCGaussianPrior*>(model.GetParameter("theta_P").GetPrior().get()), "theta_P Gaussian prior changed");
     check(dynamic_cast<const BCGaussianPrior*>(model.GetParameter("dP4EW_ucd_BPJPSI_abs").GetPrior().get()), "EWP Gaussian prior changed");
     return result;

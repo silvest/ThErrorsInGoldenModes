@@ -49,7 +49,16 @@ with tempfile.TemporaryDirectory(prefix='gm-staged-') as directory:
     if a.adapt:
         with (base/'run_pt_temperature_adaptation.csv').open() as f:history=list(csv.DictReader(f))
         assert {int(r['sweep']) for r in history}=={0,2,6}
-        assert (base/'run_proposal.txt').read_text().startswith('BAT_MPI_PROPOSAL 2\n')
+        lines=(base/'run_proposal.txt').read_text().splitlines()
+        magic,version=lines[0].split()
+        assert magic=='BAT_MPI_PROPOSAL' and version in {'2','3','4'}
+        if version!='2':
+            tag,_,_,optimized=lines[2].split()
+            assert tag=='ADAPTATION' and optimized=='1'
+        ladder=lines[2 if version=='2' else 3].split()
+        assert ladder[:3]==['PT_LADDER','2','3']
+        frozen=[float(r['temperature']) for r in history if int(r['sweep'])==6]
+        assert len(frozen)==3 and list(map(float,ladder[3:]))==frozen
     assert status['stop_reason']=='adaptation_budget_exhausted' and status['posterior_convergence_assessed']=='0'
     with (base/'run_pt_checkpoints.csv').open() as f:ledger=list(csv.DictReader(f))
     assert {x['phase'] for x in ledger}=={'prerun','warmup','production'}
