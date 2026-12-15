@@ -28,16 +28,17 @@ void writeChain(const std::map<std::string, double>& state, char sector, bool ol
     unsigned chain, iteration;
     int phase = 1;
     double ll, prior, probability;
-    tree.Branch("Chain", &chain);
-    tree.Branch("Iteration", &iteration);
-    tree.Branch("Phase", &phase);
-    tree.Branch("LogLikelihood", &ll);
-    tree.Branch("LogProbability", &probability);
+    tree.Branch("Chain", &chain, "Chain/i");
+    tree.Branch("Iteration", &iteration, "Iteration/i");
+    tree.Branch("Phase", &phase, "Phase/I");
+    tree.Branch("LogLikelihood", &ll, "LogLikelihood/D");
+    tree.Branch("LogProbability", &probability, "LogProbability/D");
     // Exercise the LogProbability - LogLikelihood fallback as well.
-    if (sector != 'V') tree.Branch("LogPrior", &prior);
+    if (sector != 'V') tree.Branch("LogPrior", &prior, "LogPrior/D");
     std::vector<double> p(model.GetNParameters());
     for (unsigned i = 0; i < p.size(); ++i)
-        tree.Branch(model.GetParameter(i).GetSafeName().c_str(), &p[i]);
+        tree.Branch(model.GetParameter(i).GetSafeName().c_str(), &p[i],
+                    (model.GetParameter(i).GetSafeName() + "/D").c_str());
 
     // Three central samples pin the marginal medians. The two offsets provide
     // nonzero interval widths for the reference selection in each sector.
