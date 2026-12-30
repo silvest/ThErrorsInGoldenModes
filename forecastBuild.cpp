@@ -230,7 +230,7 @@ Selected select(const fs::path &prefix, const S &sector, const std::vector<Row> 
             add(n, d.at(col), flag(x.at("angle")), false);
     }
     for (const auto &n : shared)
-        add(n, d.at("par__" + n), false, owners.at(n) == sector);
+        add(n, d.at("par__" + n), false, sector == "PVD" || owners.at(n) == sector);
     for (const auto &[n, v] : fixed)
         for (double x : d.at("par__" + n))
             require(std::abs(x - v) <= 1e-12, "CKM not fixed: " + n);
@@ -649,7 +649,7 @@ int main(int argc, char **argv) {
             std::cout << "forecastBuild --ponly P.root --vonly V.root --donly D.root --out DIR "
                          "--ewp 0.03 [--replay PATH --candidate-file PATH --stride 10 --factor 3 "
                          "--su3 0.3 --cms-inputs published|pas --scenario both --shared-centers sample]\nforecastBuild "
-                         "--compare OLD_DIR NEW_DIR\nforecastBuild --self-test\n";
+                         "--compare OLD_DIR NEW_DIR\nforecastBuild --pvd PVD.root --zero-subleading yes|no --out DIR --ewp 0.03 [other options]\nforecastBuild --self-test\n";
             return argc == 1 ? 1 : 0;
         }
         std::map<S, S> opt{
@@ -661,6 +661,8 @@ int main(int argc, char **argv) {
             {"--cms-inputs", "published"},
             {"--scenario", "both"},
             {"--shared-centers", "sample"},
+            {"--pvd", ""},
+            {"--zero-subleading", "no"},
             {"--ponly", ""},
             {"--vonly", ""},
             {"--donly", ""},
@@ -673,8 +675,14 @@ int main(int argc, char **argv) {
                     "Unknown, repeated or incomplete option: " + k);
             opt[k] = argv[i + 1];
         }
-        for (const S k : {"--ponly", "--vonly", "--donly", "--out", "--ewp"})
+        const bool full = !opt.at("--pvd").empty();
+        const bool zero = opt.at("--zero-subleading") == "yes";
+        require(zero || opt.at("--zero-subleading") == "no", "Expected yes or no");
+        require(!zero || full, "Restricted run requires --pvd");
+        for (const S k : {"--out", "--ewp"})
             require(!opt.at(k).empty(), "Missing " + k);
+        for (const S k : {"--ponly", "--vonly", "--donly"})
+            require(full ? opt.at(k).empty() : !opt.at(k).empty(), "Conflicting or missing " + k);
         double factor = number(opt.at("--factor")), su3 = number(opt.at("--su3")),
                ewp = number(opt.at("--ewp")), stride = number(opt.at("--stride"));
         S scenario = opt.at("--scenario"), center = opt.at("--shared-centers");
@@ -687,9 +695,12 @@ int main(int argc, char **argv) {
         fs::path out = fs::absolute(opt.at("--out")), replay = fs::absolute(opt.at("--replay")),
                  cand = fs::absolute(opt.at("--candidate-file"));
         require(fs::is_regular_file(replay), "Missing forecastReplay");
-        std::map<S, fs::path> inputs{{"P", fs::absolute(opt.at("--ponly"))},
-                                     {"V", fs::absolute(opt.at("--vonly"))},
-                                     {"D", fs::absolute(opt.at("--donly"))}};
+        std::map<S, fs::path> inputs;
+        if (full) inputs = {{"PVD", fs::absolute(opt.at("--pvd"))}};
+        else inputs = {{"P", fs::absolute(opt.at("--ponly"))},
+                       {"V", fs::absolute(opt.at("--vonly"))},
+                       {"D", fs::absolute(opt.at("--donly"))}};
+        require(!full || center == "sample", "Full PVD reference must be one actual sample");
         for (const auto &[s, p] : inputs)
             require(fs::is_regular_file(p), "Missing chain: " + p.string());
         std::vector<Row> candidates;
@@ -713,14 +724,14 @@ int main(int argc, char **argv) {
         auto meta = output(out / "selected_samples.tsv");
         meta << "sector\tentry\tselected_chain\titeration\tn_samples\tchain\tn_per_chain\tmean_"
                 "standardized_distance2\tmax_logL_difference\n";
-        for (const S s : {"P", "V", "D"}) {
+        for (const S& s : (full ? std::vector<S>{"PVD"} : std::vector<S>{"P", "V", "D"})) {
             auto prefix = out / s;
-            execute(
-                {inputs.at(s).string(), prefix.string(), "--sectors", s, "--stride", num(stride)},
-                out / (s + ".log"));
+            std::vector<S> args{inputs.at(s).string(), prefix.string(), "--sectors", s, "--stride", num(stride)};
+            if (zero) args.push_back("--zero-subleading");
+            execute(args, out / (s + ".log"));
             selected[s] = select(prefix, s, candidates, meta);
             for (const auto &[n, v] : selected[s].pars) {
-                if (owners.count(n) && owners.at(n) != s)
+                if (!full && owners.count(n) && owners.at(n) != s)
                     continue;
                 require(joint.emplace(n, v).second, "Unexpected shared parameter: " + n);
                 source[n] = s;
@@ -746,6 +757,10 @@ int main(int argc, char **argv) {
         auto ref = table(prefix.string() + "_predictions.tsv");
         require(ref.size() == 1, "Expected one reference row");
         auto combined = combine(prefix);
+        if (full) {
+            for (const auto& [name, value] : joint)
+                require(std::abs(number(ref[0].at("par__" + name)) - value) <= 1e-12, "Reference parameter mismatch: " + name);
+        }
         auto diag = output(out / "center_diagnostics.tsv");
         diag << "scenario\tobservable\tsector\tjoint_center\tq16\tq50\tq84\tshift_in_future_"
                 "sigma\torigin\n";

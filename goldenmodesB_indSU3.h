@@ -58,6 +58,7 @@ public:
                        bool fullPriorRanges = false, CMSInputs cmsInputs = CMSInputs::Published,
                        bool allocateHistograms = true);
     ~goldenmodesB_indSU3();
+    void FixPureSubleading();
 
     // map to store all the parameters used in amplitudes
     map<string, vector<string>> channelParameters;

@@ -3214,6 +3214,88 @@ void goldenmodesB_indSU3::compute_decay_amplitudes(const string &channel)
 // Destructor
 
 
+// Only parameters used exclusively in the lambda_u bracket are fixed.
+ // Shared electroweak penguins are retained: some channels have no other
+ // leading term. Both modulus and unidentifiable phase are fixed.
+void goldenmodesB_indSU3::FixPureSubleading()
+{
+    if (!flagBJPSIP || !flagBJPSIV || !flagBDDb || flagMinimal || !flagFullPriorRanges)
+        throw std::runtime_error("FixPureSubleading requires full PVD and full prior ranges");
+    const std::vector<std::string> bases = {
+        "A1_dcdd_BDDb",
+        "A1_scdd_BDDb",
+        "A2_dcdd_BDDb",
+        "A2_dcds_BDDb",
+        "EA1_ddcd_BPJPSI",
+        "EA1_ddcd_BVJPSI_0",
+        "EA1_ddcd_BVJPSI_paral",
+        "EA1_ddcd_BVJPSI_perp",
+        "EA1_sdcd_BPJPSI",
+        "EA1_sdcd_BVJPSI_0",
+        "EA1_sdcd_BVJPSI_paral",
+        "EA1_sdcd_BVJPSI_perp",
+        "EA2_ddcd_BPJPSI",
+        "EA2_ddcd_BVJPSI_0",
+        "EA2_ddcd_BVJPSI_paral",
+        "EA2_ddcd_BVJPSI_perp",
+        "EA2_ddcs_BPJPSI",
+        "EA2_ddcs_BVJPSI_0",
+        "EA2_ddcs_BVJPSI_paral",
+        "EA2_ddcs_BVJPSI_perp",
+        "G1t_dcd_BDDb",
+        "G1t_dcs_BDDb",
+        "G1t_scd_BDDb",
+        "G1t_scs_BDDb",
+        "G2t_dcd_BJPSIP",
+        "G2t_dcd_BJPSIV_0",
+        "G2t_dcd_BJPSIV_paral",
+        "G2t_dcd_BJPSIV_perp",
+        "G2t_dcs_BJPSIP",
+        "G2t_dcs_BJPSIV_0",
+        "G2t_dcs_BJPSIV_paral",
+        "G2t_dcs_BJPSIV_perp",
+        "G2t_scd_BJPSIP",
+        "G2t_scd_BJPSIV_0",
+        "G2t_scd_BJPSIV_paral",
+        "G2t_scd_BJPSIV_perp",
+        "G2t_scs_BJPSIP",
+        "G2t_scs_BJPSIV_0",
+        "G2t_scs_BJPSIV_paral",
+        "G2t_scs_BJPSIV_perp",
+        "G3t_cdd_BDDb",
+        "G3t_cds_BDDb",
+        "G3t_csd_BDDb",
+        "G3t_css_BDDb",
+        "G4t_cdd_BJPSIP",
+        "G4t_cdd_BJPSIV_0",
+        "G4t_cdd_BJPSIV_paral",
+        "G4t_cdd_BJPSIV_perp",
+        "G4t_cds_BJPSIP",
+        "G4t_cds_BJPSIV_0",
+        "G4t_cds_BJPSIV_paral",
+        "G4t_cds_BJPSIV_perp",
+        "G4t_csd_BJPSIP",
+        "G4t_csd_BJPSIV_0",
+        "G4t_csd_BJPSIV_paral",
+        "G4t_csd_BJPSIV_perp",
+        "G4t_css_BJPSIP",
+        "G4t_css_BJPSIV_0",
+        "G4t_css_BJPSIV_paral",
+        "G4t_css_BJPSIV_perp",
+    };
+    for (const auto& base : bases) {
+        for (const auto& suffix : {"_abs", "_arg"}) {
+            const std::string name = base + suffix;
+            auto& p = GetParameter(name);
+            if (p.GetLowerLimit() > 0. || p.GetUpperLimit() < 0.)
+                throw std::runtime_error("Zero outside declared range: " + name);
+            p.Fix(0.);
+            if (!p.Fixed() || p.GetFixedValue() != 0.)
+                throw std::runtime_error("Failed to fix " + name);
+        }
+    }
+}
+
 goldenmodesB_indSU3::~goldenmodesB_indSU3()
 {
     // Ensure any dynamically allocated resources are properly cleaned
