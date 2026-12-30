@@ -30,6 +30,13 @@ struct Histos {
         h1d[name] = new TH1D(name.c_str(), name.c_str(), nbins, xmin, xmax);
     }
 
+    void removeH1D(const std::string& name) {
+        auto it = h1d.find(name);
+        if (it == h1d.end()) return;
+        delete it->second;
+        h1d.erase(it);
+    }
+
     void createH2D(const std::string& name_x, const std::string& name_y, 
                    int nbinsx, double xmin, double xmax,
                    int nbinsy, double ymin, double ymax) {

@@ -19,15 +19,16 @@ int main(int argc, char** argv) {
     int status=0;
     try {
         if (size!=1) throw std::runtime_error("Run forecastReplay with one MPI rank");
-        if (argc<3) throw std::runtime_error("Usage: forecastReplay COLD.root PREFIX [--sectors P|V|D|PVD] [--joint-state] [--stride N] [--max-per-chain N] [--ewp X] [--su3 X] [--su3-weight abs] [--cms-inputs published|pas] [--corrected] [--check-future DATASET] [--allow-logl-mismatch]");
+        if (argc<3) throw std::runtime_error("Usage: forecastReplay COLD.root PREFIX [--sectors P|V|D|PVD] [--joint-state] [--stride N] [--max-per-chain N] [--ewp X] [--su3 X] [--su3-weight abs] [--cms-inputs published|pas] [--corrected] [--check-future DATASET] [--allow-logl-mismatch] [--zero-subleading]");
         std::string input=argv[1], prefix=argv[2], weight="abs";
         using CMSInputs = goldenmodesB_indSU3::CMSInputs;
         CMSInputs cmsInputs = CMSInputs::Published;
         unsigned long long stride=1, maxPerChain=0;
-        double ewp=.03, su3=.3; bool allow=false, joint=false; std::string futureFile, sectors="PVD";
+        double ewp=.03, su3=.3; bool allow=false, joint=false, zeroSubleading=false; std::string futureFile, sectors="PVD";
         for(int i=3;i<argc;++i) {
             std::string key=argv[i];
             if(key=="--corrected") { continue; } // Luca baseline always counts BR(Bd->J/psi K0) once.
+            if(key=="--zero-subleading") { zeroSubleading=true; continue; }
             if(key=="--joint-state") { joint=true; continue; }
             if(key=="--allow-logl-mismatch") { allow=true; continue; }
             if(i+1>=argc) throw std::runtime_error("Missing value for "+key);
@@ -58,6 +59,7 @@ int main(int argc, char** argv) {
         const bool useD=sectors.find('D')!=std::string::npos;
         goldenmodesB_indSU3 model(ewp,useP,useV,useD,su3,true,false,false,false,false,false,
                                   false,false,false,false,false,true,cmsInputs,/*allocateHistograms=*/false);
+        if(zeroSubleading) model.FixPureSubleading();
         model.SetSU3Weight(weight); model.EnableForecastAudit();
         if(!futureFile.empty()) { model.LoadFutureLikelihood(futureFile); model.SetFutureEnabled(false); }
         std::unique_ptr<TFile> f;
@@ -80,7 +82,8 @@ int main(int argc, char** argv) {
                 if(!values.count(name)) throw std::runtime_error("Missing joint parameter: "+name);
                 pars[i]=values.at(name);
                 const auto& parameter=model.GetParameter(i);
-                if(pars[i]<parameter.GetLowerLimit()-1.e-12 || pars[i]>parameter.GetUpperLimit()+1.e-12)
+                if(pars[i]<parameter.GetLowerLimit()-1.e-12 || pars[i]>parameter.GetUpperLimit()+1.e-12 ||
+                   (parameter.Fixed() && std::abs(pars[i]-parameter.GetFixedValue())>1.e-12))
                     throw std::runtime_error("Joint parameter outside prior range: "+name);
             }
         } else {

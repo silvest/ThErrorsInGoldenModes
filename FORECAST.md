@@ -2,7 +2,7 @@
 
 ## Scope
 
-`forecastBuild` constructs experimental datasets from three completed sector-only cold-chain ROOT files. `forecastReplay` evaluates the physics model offline, skipping histogram creation, and exports the active measurement blocks, their precision matrices, and predictions. A full PVD fit can then use one of the datasets through `mainGM --forecast-file`.
+`forecastBuild` constructs experimental datasets from three completed sector-only cold-chain ROOT files or one full PVD file. `forecastReplay` evaluates the physics model offline, skipping histogram creation, and exports the active measurement blocks, their precision matrices, and predictions. A full PVD fit can then use one of the datasets through `mainGM --forecast-file`.
 
 The builder replaces the previous `future.py`, `forecast_tools.py` (combination helpers), `forecast_stage2.py` (matrix reader), and `verify_future.py` workflow. No Python or NumPy is needed for this workflow. Other exploratory analyses, including sensitivity ranking, are not part of this replacement.
 
@@ -22,6 +22,29 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic forecastBuild.cpp -o build-forecast/
 ```
 
 Dataset generation requires a POSIX shell, `sha256sum` and the separately built `forecastReplay`. Run the builder directly as a single process. Each replay uses one MPI rank. Choose a new output directory and keep enough disk space for the wide replay TSVs.
+
+## Ideal truth from a full PVD fit
+
+For the current-data fit, add `--zero-subleading` to a full PVD parallel-tempering run. Use `--indSU3 --flagBJPSIP --flagBJPSIV --flagBDDb --pt-full-priors --nChains 4 --gaussianCKM --su3_sigma 0.3 --su3_weight abs --ewp_limit 0.03` and your chosen `--pt-temperatures` ladder. Use a fresh proposal and output prefix.
+
+The restriction fixes the moduli and phases of all 60 amplitudes exclusive to the λu bracket and all 20 shared electroweak penguin (EWP) amplitudes. Each shared EWP vanishes in **both** CKM brackets, even for a positive EWP prior width. The CKM matrix and mixing parameters keep their ordinary definitions. Regenerate any restricted chains produced with shared EWP active.
+
+Build both datasets from the new cold chains with the same settings.
+
+```sh
+./build-forecast/forecastBuild \
+  --pvd inputs/ideal_cold_chains.root --zero-subleading yes \
+  --replay build-forecast/forecastReplay \
+  --candidate-file futureB_candidates_Dupdated.tsv \
+  --cms-inputs published --su3 0.3 --ewp 0.03 --stride 10 \
+  --out future_datasets/ideal_pvd
+```
+
+The builder uses a single sampled state, including all shared parameters. It ignores roundoff in constant coordinates when computing distances. It passes `--zero-subleading` to every replay, including the reference and the center and shift checks. For an unrestricted PVD reference use `--zero-subleading no` with an unrestricted chain.
+
+In ideal truth, Bs → J/ψ π⁰ and Bs → J/ψ ρ⁰ have zero rates. Their CP asymmetries and polarization observables are undefined. Both datasets keep the existing π⁰ upper-limit proxy. Future B omits the proposed detections and associated observables for these two modes. With the supplied candidates, Future A has 90 coordinates and ideal Future B has 127.
+
+For the **subsequent fit**, pass `--forecast-file` with the generated dataset and omit `--zero-subleading`. A positive `--ewp_limit` lets EWP amplitudes vary again.
 
 ## Reproduce the sector-reference benchmark
 
@@ -48,7 +71,7 @@ The joint reference takes hadronic parameters from each selected sector sample. 
 
 Experimental blocks are combined by adding their precision matrices in the unique coordinate space, using the active model audit, with explicit angular metadata. Duplicate evaluations and inconsistent aliases are rejected. The unique covariance is divided by factor squared, retaining the existing correlation structure.
 
-Future A retains the original upper-limit Gaussian proxy unchanged. Future B replaces that proxy with a hypothetical detection and adds the enabled candidate rows as independent experimental assumptions, with their absolute or relative errors and floors. Each candidate's `obs__` or `pred__` column must match its declared observable after alias normalization. For example, `obs__C_Bdjpsieta` matches `CBdjpsieta`. The archived datasets have 90 coordinates for A and 132 for B.
+Future A retains the original upper-limit Gaussian proxy unchanged. For unrestricted references, Future B replaces that proxy with a hypothetical detection and adds the enabled candidate rows as independent experimental assumptions, with their absolute or relative errors and floors. Each candidate's `obs__` or `pred__` column must match its declared observable after alias normalization. For example, `obs__C_Bdjpsieta` matches `CBdjpsieta`. The archived datasets have 90 coordinates for A and 132 for B.
 
 ## Outputs and validation
 

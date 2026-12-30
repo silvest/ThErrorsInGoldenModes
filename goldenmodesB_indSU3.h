@@ -58,6 +58,8 @@ public:
                        bool fullPriorRanges = false, CMSInputs cmsInputs = CMSInputs::Published,
                        bool allocateHistograms = true);
     ~goldenmodesB_indSU3();
+    // Ideal truth fixes every lambda_u amplitude, including EWP shared with lambda_c.
+    void FixPureSubleading();
 
     // map to store all the parameters used in amplitudes
     map<string, vector<string>> channelParameters;
@@ -192,6 +194,12 @@ private:
     void RecordForecastPrediction(const string& name, double prediction, bool angle);
     double ForecastGaussian(const string& name, double residual, double sigma, bool angle=false);
     mutable std::vector<std::pair<unsigned, unsigned>> ptRegionIndices;
+    bool zeroSubleading = false;
+    bool hasZeroSignal(const string& channel) const
+    {
+        // The rho0 prefix includes all three transversities.
+        return zeroSubleading && (channel == "Bsjpsip0" || channel.rfind("Bsjpsirho0", 0) == 0);
+    }
     TComplex lam_bs_c, lam_bs_u, lam_bd_c, lam_bd_u;
     TComplex lamst_bs_c, lamst_bs_u, lamst_bd_c, lamst_bd_u;
 
@@ -229,6 +237,8 @@ private:
                            const TComplex &leading,
                            const TComplex &subleading)
     {
+        if (zeroSubleading && (subleading.Re() != 0. || subleading.Im() != 0.))
+            throw std::logic_error("Nonzero lambda_u bracket in ideal truth for " + key);
         amplitude_parts[key] = make_pair(leading, subleading);
     }
 
@@ -262,7 +272,7 @@ private:
     {
         vector<string> keys;
         for (const auto &ch : channels) {
-            if (find(vectorMesonChannels.begin(), vectorMesonChannels.end(), ch)
+            if (hasZeroSignal(ch) || find(vectorMesonChannels.begin(), vectorMesonChannels.end(), ch)
                 != vectorMesonChannels.end())
                 continue;
             keys.push_back(ch);

@@ -1,4 +1,4 @@
-// Build Future A/B from three sector cold chains using forecastReplay.
+// Build Future A/B from three sector cold chains or a single PVD fit using forecastReplay.
 // C++17; no additional numerical library. The model and likelihood are unchanged.
 #include <algorithm>
 #include <cmath>
@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <set>
@@ -144,7 +145,7 @@ double quantile(const Vec &sorted, double p) {
     return sorted[i] + (k - i) * (sorted[std::min(i + 1, sorted.size() - 1)] - sorted[i]);
 }
 Selected select(const fs::path &prefix, const S &sector, const std::vector<Row> &candidates,
-                std::ostream &meta) {
+                std::ostream &meta, bool zeroSubleading) {
     auto c = coordinates(table(prefix.string() + "_measurements.tsv"));
     Reader r(prefix.string() + "_predictions.tsv");
     std::set<S> use{"entry", "chain", "iteration", "log_likelihood_stored",
@@ -202,7 +203,12 @@ Selected select(const fs::path &prefix, const S &sector, const std::vector<Row> 
         Summary a{quantile(sorted, .16), quantile(sorted, .5), quantile(sorted, .84), angle};
         result.summaries[n] = a;
         double scale = (a.hi - a.lo) / 2;
-        if (select && scale > 0) {
+        // In ideal truth many CP coordinates are constant up to roundoff.
+        // Do not turn that noise into order-one distances.
+        const double tolerance = zeroSubleading
+            ? 64 * std::numeric_limits<double>::epsilon() * std::max(1., std::abs(a.med))
+            : 0.;
+        if (select && scale > tolerance) {
             ++terms;
             for (size_t i = 0; i < N; ++i) {
                 double z = (y[i] - a.med) / scale;
@@ -230,7 +236,7 @@ Selected select(const fs::path &prefix, const S &sector, const std::vector<Row> 
             add(n, d.at(col), flag(x.at("angle")), false);
     }
     for (const auto &n : shared)
-        add(n, d.at("par__" + n), false, owners.at(n) == sector);
+        add(n, d.at("par__" + n), false, sector == "PVD" || owners.at(n) == sector);
     for (const auto &[n, v] : fixed)
         for (double x : d.at("par__" + n))
             require(std::abs(x - v) <= 1e-12, "CKM not fixed: " + n);
@@ -350,7 +356,7 @@ struct Dataset {
     Mat corr, precision;
 };
 Dataset make_dataset(const Combined &b, const Row &ref, const std::vector<Row> &candidates,
-                     double factor, bool futureB) {
+                     double factor, bool futureB, bool zeroSubleading = false) {
     Dataset d;
     size_t n = b.names.size();
     d.corr = zeros(n);
@@ -389,10 +395,17 @@ Dataset make_dataset(const Combined &b, const Row &ref, const std::vector<Row> &
             require((col.rfind("obs__", 0) == 0 && canonical(col.substr(5)) == name) ||
                         (col.rfind("pred__", 0) == 0 && canonical(col.substr(6)) == name),
                     "Candidate column " + col + " does not match observable " + name);
-            double v = number(ref.at(col)), err = number(r.at("error")),
-                   floor = number(r.at("floor"));
             require(!owners.count(name) && r.at("reason").find("REVIEW ONLY") == S::npos,
                     "Unapproved candidate: " + name);
+            // Both rates vanish without EWP and lambda_u. Keep the existing
+            // pi0 upper limit and omit measurements that require a signal.
+            if (zeroSubleading && (name.find("Bsjpsip0") != S::npos ||
+                                    name.find("Bsjpsirho0") != S::npos)) {
+                std::cout << "Skipping Future B candidate with zero signal: " << name << '\n';
+                continue;
+            }
+            double v = number(ref.at(col)), err = number(r.at("error")),
+                   floor = number(r.at("floor"));
             require(err > 0 && floor >= 0 && (typ == "absolute" || (typ == "relative" && v >= 0)),
                     "Invalid candidate: " + name);
             Measurement m{name,
@@ -612,6 +625,12 @@ void self_test() {
     near(B.rows[0].sigma, 6e-7);
     near(A.rows[1].sigma, .2 / 3);
     near(B.rows[3].sigma, 3e-6);
+    auto idealRef = ref;
+    idealRef["obs__BR_Bsjpsip0"] = "0";
+    auto idealB = make_dataset(c, idealRef, candidates, 3, true, true);
+    require(idealB.rows[0].origin == "retained_upper_limit_proxy", "Ideal pi0 upper limit lost");
+    near(idealB.rows[0].sigma, A.rows[0].sigma);
+    near(idealB.rows[3].center, B.rows[3].center);
     near(A.corr[1][2], .01 / (.2 * .3));
     near(B.corr[1][2], A.corr[1][2]);
     for (const S col : {"obs__C_Bdjpsik0s", "obs__myphis"}) {
@@ -649,7 +668,7 @@ int main(int argc, char **argv) {
             std::cout << "forecastBuild --ponly P.root --vonly V.root --donly D.root --out DIR "
                          "--ewp 0.03 [--replay PATH --candidate-file PATH --stride 10 --factor 3 "
                          "--su3 0.3 --cms-inputs published|pas --scenario both --shared-centers sample]\nforecastBuild "
-                         "--compare OLD_DIR NEW_DIR\nforecastBuild --self-test\n";
+                         "--compare OLD_DIR NEW_DIR\nforecastBuild --pvd PVD.root --zero-subleading yes|no --out DIR --ewp 0.03 [other options]\nforecastBuild --self-test\n";
             return argc == 1 ? 1 : 0;
         }
         std::map<S, S> opt{
@@ -661,6 +680,8 @@ int main(int argc, char **argv) {
             {"--cms-inputs", "published"},
             {"--scenario", "both"},
             {"--shared-centers", "sample"},
+            {"--pvd", ""},
+            {"--zero-subleading", "no"},
             {"--ponly", ""},
             {"--vonly", ""},
             {"--donly", ""},
@@ -673,8 +694,14 @@ int main(int argc, char **argv) {
                     "Unknown, repeated or incomplete option: " + k);
             opt[k] = argv[i + 1];
         }
-        for (const S k : {"--ponly", "--vonly", "--donly", "--out", "--ewp"})
+        const bool full = !opt.at("--pvd").empty();
+        const bool zero = opt.at("--zero-subleading") == "yes";
+        require(zero || opt.at("--zero-subleading") == "no", "Expected yes or no");
+        require(!zero || full, "Restricted run requires --pvd");
+        for (const S k : {"--out", "--ewp"})
             require(!opt.at(k).empty(), "Missing " + k);
+        for (const S k : {"--ponly", "--vonly", "--donly"})
+            require(full ? opt.at(k).empty() : !opt.at(k).empty(), "Conflicting or missing " + k);
         double factor = number(opt.at("--factor")), su3 = number(opt.at("--su3")),
                ewp = number(opt.at("--ewp")), stride = number(opt.at("--stride"));
         S scenario = opt.at("--scenario"), center = opt.at("--shared-centers");
@@ -687,9 +714,12 @@ int main(int argc, char **argv) {
         fs::path out = fs::absolute(opt.at("--out")), replay = fs::absolute(opt.at("--replay")),
                  cand = fs::absolute(opt.at("--candidate-file"));
         require(fs::is_regular_file(replay), "Missing forecastReplay");
-        std::map<S, fs::path> inputs{{"P", fs::absolute(opt.at("--ponly"))},
-                                     {"V", fs::absolute(opt.at("--vonly"))},
-                                     {"D", fs::absolute(opt.at("--donly"))}};
+        std::map<S, fs::path> inputs;
+        if (full) inputs = {{"PVD", fs::absolute(opt.at("--pvd"))}};
+        else inputs = {{"P", fs::absolute(opt.at("--ponly"))},
+                       {"V", fs::absolute(opt.at("--vonly"))},
+                       {"D", fs::absolute(opt.at("--donly"))}};
+        require(!full || center == "sample", "Full PVD reference must be one actual sample");
         for (const auto &[s, p] : inputs)
             require(fs::is_regular_file(p), "Missing chain: " + p.string());
         std::vector<Row> candidates;
@@ -703,6 +733,8 @@ int main(int argc, char **argv) {
                 "Output directory already exists or could not be created");
         auto execute = [&](std::vector<S> args, const fs::path &log) {
             args.insert(args.begin(), replay.string());
+            // Use one decay model for chain replay, reference and closure checks.
+            if (zero) args.push_back("--zero-subleading");
             args.insert(args.end(), {"--ewp", num(ewp), "--su3", num(su3), "--su3-weight", "abs",
                                      "--cms-inputs", cms});
             run(args, log);
@@ -713,14 +745,13 @@ int main(int argc, char **argv) {
         auto meta = output(out / "selected_samples.tsv");
         meta << "sector\tentry\tselected_chain\titeration\tn_samples\tchain\tn_per_chain\tmean_"
                 "standardized_distance2\tmax_logL_difference\n";
-        for (const S s : {"P", "V", "D"}) {
+        for (const S& s : (full ? std::vector<S>{"PVD"} : std::vector<S>{"P", "V", "D"})) {
             auto prefix = out / s;
-            execute(
-                {inputs.at(s).string(), prefix.string(), "--sectors", s, "--stride", num(stride)},
-                out / (s + ".log"));
-            selected[s] = select(prefix, s, candidates, meta);
+            execute({inputs.at(s).string(), prefix.string(), "--sectors", s, "--stride", num(stride)},
+                    out / (s + ".log"));
+            selected[s] = select(prefix, s, candidates, meta, zero);
             for (const auto &[n, v] : selected[s].pars) {
-                if (owners.count(n) && owners.at(n) != s)
+                if (!full && owners.count(n) && owners.at(n) != s)
                     continue;
                 require(joint.emplace(n, v).second, "Unexpected shared parameter: " + n);
                 source[n] = s;
@@ -746,6 +777,10 @@ int main(int argc, char **argv) {
         auto ref = table(prefix.string() + "_predictions.tsv");
         require(ref.size() == 1, "Expected one reference row");
         auto combined = combine(prefix);
+        if (full) {
+            for (const auto& [name, value] : joint)
+                require(std::abs(number(ref[0].at("par__" + name)) - value) <= 1e-12, "Reference parameter mismatch: " + name);
+        }
         auto diag = output(out / "center_diagnostics.tsv");
         diag << "scenario\tobservable\tsector\tjoint_center\tq16\tq50\tq84\tshift_in_future_"
                 "sigma\torigin\n";
@@ -753,7 +788,7 @@ int main(int argc, char **argv) {
         for (const S sc : {"A", "B"})
             if (scenario == "both" || scenario == sc) {
                 auto p = out / ("Future" + sc);
-                auto d = make_dataset(combined, ref[0], candidates, factor, sc == "B");
+                auto d = make_dataset(combined, ref[0], candidates, factor, sc == "B", zero);
                 write_dataset(p, d);
                 datasets.push_back(p.string() + ".dat");
                 for (const auto &m : d.rows)
@@ -783,13 +818,15 @@ int main(int argc, char **argv) {
             for (const auto &[s, sel] : selected) {
                 auto a = sel.summaries.at(n);
                 diag << "reference\t" << n << '\t' << s << '\t' << joint.at(n) << '\t' << a.lo
-                     << '\t' << a.med << '\t' << a.hi << "\t\towner=" << owners.at(n) << '\n';
+                     << '\t' << a.med << '\t' << a.hi << "\t\towner=" << source.at(n) << '\n';
             }
         auto settings = output(out / "settings.tsv");
         settings << "setting\tvalue\n";
         for (auto [k, v] : opt)
             settings << k << '\t' << v << '\n';
         settings << "su3_weight\tabs\nCKM_fixed_except_gamma\t1\n";
+        if (zero)
+            settings << "EWP_fixed_zero\t1\nzero_signal_modes\tBsjpsip0,Bsjpsirho0\n";
         // SHA-256 provenance, using the standard Linux utility rather than a new library.
         std::vector<S> hashes{"sha256sum", fs::absolute(argv[0]).string(), replay.string(),
                               cand.string()};

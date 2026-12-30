@@ -21,6 +21,11 @@ def run(*args, error=None):
         assert result.returncode != 0 and error in result.stdout, (args, result.stdout[-2000:])
 
 
+def rows(path):
+    with path.open() as stream:
+        return list(csv.DictReader(stream, delimiter="\t"))
+
+
 with tempfile.TemporaryDirectory(prefix="gm-forecast-") as directory:
     work = Path(directory)
     for tail in ([], [""], ["--nRun", "2"]):
@@ -29,6 +34,9 @@ with tempfile.TemporaryDirectory(prefix="gm-forecast-") as directory:
         run(main, "--forecast-file=" + value, error="--forecast-file requires a filename")
     run(main, "--forecast-file", "a", "--forecast-file", "b", error="may only be specified once")
     run(main, "--forecast-file", "FutureA.dat", error="requires full indSU3 PVD")
+    run(main, "--indSU3", "--flagBJPSIP", "--flagBJPSIV", "--flagBDDb", "--pt-full-priors",
+        "--pt-temperatures", "1,4", "--zero-subleading", "--forecast-file", "FutureA.dat",
+        error="future fits must remain unrestricted")
     run(replay, state, "invalid", "--joint-state", "--cms-inputs", "unknown",
         error="--cms-inputs must be published or pas")
 
@@ -62,3 +70,45 @@ with tempfile.TemporaryDirectory(prefix="gm-forecast-") as directory:
         "--replay", replay, "--cms-inputs", "pas", "--stride", "1", "--ewp", "0.03",
         "--candidate-file", source / "futureB_candidates_Dupdated.tsv", "--out", "generated")
     run(build, "--compare", archive, "generated")
+
+    # A nonzero EWP prior must still produce exactly zero EWP in ideal truth.
+    ideal = work / "ideal"
+    run(build, "--pvd", "PVD.root", "--zero-subleading", "yes", "--ewp", ".03",
+        "--replay", replay, "--cms-inputs", "pas", "--stride", "1",
+        "--candidate-file", source / "futureB_candidates_Dupdated.tsv", "--out", ideal)
+    assert {r["iteration"] for r in rows(ideal / "selected_samples.tsv")} == {"13"}
+    params = {r["parameter"]: float(r["value"]) for r in rows(ideal / "reference_parameters.tsv")}
+    pure = ("A1_", "A2_", "EA1_", "EA2_", "G1t_", "G2t_", "G3t_", "G4t_")
+    for prefixes, count in ((pure, 120), (("dP",), 40)):
+        fixed = {k: v for k, v in params.items() if k.startswith(prefixes)}
+        assert len(fixed) == count and all(v == 0 for v in fixed.values()), fixed
+    original = dict(line.split() for line in state.read_text().splitlines())
+    for name, value in original.items():
+        if not name.startswith(pure + ("dP",)):
+            assert params[name] == float(value), name
+
+    for prefix in ("PVD", "PVD_reference", "check_A_center", "check_B_center",
+                   "check_A_shift", "check_B_shift"):
+        for r in rows(ideal / (prefix + "_predictions.tsv")):
+            assert all(math.isfinite(float(v)) for k, v in r.items() if k.startswith(("pred__", "obs__")))
+            assert float(r["obs__BR_Bsjpsip0"]) == float(r["obs__BR_Bsjpsirho0"]) == 0.
+            assert "obs__C_Bsjpsip0" not in r and "obs__f_0_Bsjpsirho0" not in r
+            assert all(abs(float(v)) < 1e-12 for k, v in r.items() if k.startswith(("obs__C_", "obs__ACP_")))
+
+    for scenario, size in (("A", 90), ("B", 127)):
+        data = rows(ideal / ("Future" + scenario + ".tsv"))
+        assert len(data) == size
+        affected = [r for r in data if "Bsjpsip0" in r["observable"] or "Bsjpsirho0" in r["observable"]]
+        assert len(affected) == 1 and affected[0]["observable"] == "BRBsjpsip0"
+        assert affected[0]["origin"] == "retained_upper_limit_proxy"
+
+    # Restoring only EWP must revive both modes in an unrestricted future fit.
+    params.update({k: float(v) for k, v in original.items() if k.startswith("dP")})
+    restored = work / "restored.tsv"
+    restored.write_text("".join(f"{k}\t{v}\n" for k, v in params.items()))
+    run(replay, restored, "bad_ideal", "--joint-state", "--zero-subleading",
+        error="Joint parameter outside prior range: dP")
+    run(replay, restored, "future", "--joint-state", "--check-future", ideal / "FutureB.dat")
+    future = rows(work / "future_predictions.tsv")[0]
+    assert float(future["obs__BR_Bsjpsip0"]) > 0 and float(future["obs__BR_Bsjpsirho0"]) > 0
+    assert math.isfinite(float(future["log_likelihood_future"]))
