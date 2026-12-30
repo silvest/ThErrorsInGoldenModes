@@ -3211,17 +3211,13 @@ void goldenmodesB_indSU3::compute_decay_amplitudes(const string &channel)
     }
 }
 
-// Destructor
-
-
-// Only parameters used exclusively in the lambda_u bracket are fixed.
- // Shared electroweak penguins are retained: some channels have no other
- // leading term. Both modulus and unidentifiable phase are fixed.
+// Fix the hadronic parameters themselves. Each shared EWP amplitude has
+// the same value in the lambda_c and lambda_u brackets of both CP partners.
 void goldenmodesB_indSU3::FixPureSubleading()
 {
     if (!flagBJPSIP || !flagBJPSIV || !flagBDDb || flagMinimal || !flagFullPriorRanges)
         throw std::runtime_error("FixPureSubleading requires full PVD and full prior ranges");
-    const std::vector<std::string> bases = {
+    std::vector<std::string> bases = {
         "A1_dcdd_BDDb",
         "A1_scdd_BDDb",
         "A2_dcdd_BDDb",
@@ -3283,6 +3279,7 @@ void goldenmodesB_indSU3::FixPureSubleading()
         "G4t_css_BJPSIV_paral",
         "G4t_css_BJPSIV_perp",
     };
+    bases.insert(bases.end(), ewpParamBaseNames.begin(), ewpParamBaseNames.end());
     for (const auto& base : bases) {
         for (const auto& suffix : {"_abs", "_arg"}) {
             const std::string name = base + suffix;
@@ -3293,6 +3290,13 @@ void goldenmodesB_indSU3::FixPureSubleading()
             if (!p.Fixed() || p.GetFixedValue() != 0.)
                 throw std::runtime_error("Failed to fix " + name);
         }
+    }
+    zeroSubleading = true;
+    // Histograms were booked in the constructor, before the restriction.
+    for (const auto& channel : channels) {
+        if (!hasZeroSignal(channel)) continue;
+        for (const auto* prefix : {"C_", "S_", "DeltaS_", "FullPenguinRatio_"})
+            histos.removeH1D(prefix + channel);
     }
 }
 
@@ -3957,8 +3961,8 @@ double goldenmodesB_indSU3::Calculate_UncorrelatedObservables(map<string, pair<T
             ll_uncorr += ForecastGaussian(br_measKey, diff, uncertainty);
         }
 
-        // **Compute polarization fractions and phases for vector meson channels**
-        if (is_vector_channel)
+        // Fractions and relative phases are undefined for a vanishing rate.
+        if (is_vector_channel && !hasZeroSignal(channel))
         {
             auto pol_params = CalculatePolarizations(amp0_pair, ampparal_pair, ampperp_pair);
             obs["f_0_" + channel]       = pol_params.at("f_0");
@@ -4961,6 +4965,8 @@ double goldenmodesB_indSU3::LogLikelihood(const vector<double> &parameters)
         // Branching Ratio
         double br = CalculateBR(amplitude_map[channel].first, amplitude_map[channel].second, channel);
         obs["BR_" + channel] = br;
+        // Keep the rate (including the pi0 upper limit), but no 0/0 observables.
+        if (hasZeroSignal(channel)) continue;
         // Polarization fractions and phases for vector meson channels
         if (is_vector_channel)
         {

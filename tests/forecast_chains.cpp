@@ -12,17 +12,20 @@
 #include <vector>
 
 namespace {
-void writeChain(const std::map<std::string, double>& state, char sector, bool oldPrior = false)
+void writeChain(const std::map<std::string, double>& state, const std::string& sector, bool oldPrior = false)
 {
+    const bool ideal = sector == "PVD";
     double ewp = .03;
-    goldenmodesB_indSU3 model(ewp, sector == 'P', sector == 'V', sector == 'D', .3, true,
+    goldenmodesB_indSU3 model(ewp, ideal || sector == "P", ideal || sector == "V", ideal || sector == "D", .3, true,
                               false, false, false, false, false, false, false, false, false, false,
                               true, goldenmodesB_indSU3::CMSInputs::PAS, false);
     model.SetSU3Weight("abs");
+    if (ideal)
+        model.FixPureSubleading();
     if (oldPrior)
         model.GetParameter("myphis").SetPrior(std::make_shared<BCGaussianPrior>(-.037, .006));
 
-    std::string path = oldPrior ? "oldD.root" : std::string(1, sector) + ".root";
+    std::string path = oldPrior ? "oldD.root" : sector + ".root";
     TFile file(path.c_str(), "RECREATE");
     TTree tree("model_mcmc", "model_mcmc");
     unsigned chain, iteration;
@@ -34,20 +37,22 @@ void writeChain(const std::map<std::string, double>& state, char sector, bool ol
     tree.Branch("LogLikelihood", &ll, "LogLikelihood/D");
     tree.Branch("LogProbability", &probability, "LogProbability/D");
     // Exercise the LogProbability - LogLikelihood fallback as well.
-    if (sector != 'V') tree.Branch("LogPrior", &prior, "LogPrior/D");
+    if (sector != "V") tree.Branch("LogPrior", &prior, "LogPrior/D");
     std::vector<double> p(model.GetNParameters());
     for (unsigned i = 0; i < p.size(); ++i)
         tree.Branch(model.GetParameter(i).GetSafeName().c_str(), &p[i],
                     (model.GetParameter(i).GetSafeName() + "/D").c_str());
 
-    // Three central samples pin the marginal medians. The two offsets provide
-    // nonzero interval widths for the reference selection in each sector.
-    for (iteration = 1; iteration <= 5; ++iteration) {
+    // The ideal scan has a unique median at iteration 13. Only the two
+    // mixing phases vary, so roundoff in CP magnitudes must not affect it.
+    for (iteration = 1; iteration <= (ideal ? 25u : 5u); ++iteration) {
         for (unsigned i = 0; i < p.size(); ++i) {
-            const auto& name = model.GetParameter(i).GetName();
-            p[i] = state.at(name);
+            const auto& par = model.GetParameter(i);
+            const auto& name = par.GetName();
+            p[i] = ideal && par.Fixed() ? par.GetFixedValue() : state.at(name);
             if (name == "myphid" || name == "myphis")
-                p[i] += iteration == 1 ? -.001 : iteration == 5 ? .001 : 0.;
+                p[i] += ideal ? (int(iteration) - 13) * .001 :
+                        iteration == 1 ? -.001 : iteration == 5 ? .001 : 0.;
         }
         ll = model.LogLikelihood(p);
         prior = model.LogAPrioriProbability(p);
@@ -69,8 +74,8 @@ int main(int argc, char** argv)
         std::string name;
         double value;
         while (input >> name >> value) state.emplace(name, value);
-        for (char sector : {'P', 'V', 'D'}) writeChain(state, sector);
-        writeChain(state, 'D', true);
+        for (const auto* sector : {"P", "V", "D", "PVD"}) writeChain(state, sector);
+        writeChain(state, "D", true);
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         status = 1;

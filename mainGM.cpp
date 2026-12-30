@@ -386,7 +386,7 @@ int main(int argc, char* argv[]) {
                   "  --pt-swap-interval <value>     Sweeps between exchanges (default: 10)\n"
                   "                                With PT, --nChains counts independent ladders\n"
                   "  --Univariate                   Enable univariate mode\n"                  "  --indSU3                        Use goldenmodesB_indSU3 (independent SU(3) breaking)\n"
-                  "  --zero-subleading             Fix pure CKM-subleading amplitudes and their phases to zero (Current full PVD, retain shared EWP)\n"
+                  "  --zero-subleading             Fix all lambda_u amplitudes and shared EWP terms to zero everywhere (current full PVD)\n"
                   "  --forecast-file <path>         Replace experimental likelihood with supplied future dataset (indSU3 full PVD)\n"
                   "  --su3_weight <value>            SU(3) weight for indSU3 mode (default: \"abs\")\n"
                   "  --su3_sigma <value>             SU(3) sigma for indSU3 mode (default: free BAT parameter)\n"
@@ -487,7 +487,7 @@ int main(int argc, char* argv[]) {
             model.SetSU3Weight(su3_weight);
             if (zeroSubleading) {
                 model.FixPureSubleading();
-                if (mpi_rank == 0) cout << "Fixed 60 pure CKM-subleading complex amplitudes (120 real parameters) to zero; shared EWP retained" << endl;
+                if (mpi_rank == 0) cout << "All lambda_u amplitudes fixed to zero, including EWP in both CKM brackets." << endl;
             }
             if (!futureFile.empty()) {
                 if (writeMCMCWeights || !flagBJPSIP || !flagBJPSIV || !flagBDDb || flagMinimal)
